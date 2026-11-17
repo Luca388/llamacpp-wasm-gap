@@ -7,12 +7,17 @@ WS=${WASM_STUDY:-$HOME/wasm-study}
 M=$WS/models
 NODE=${NODE_BIN:-$HOME/emsdk/node/24.19.0_64bit/bin/node}
 
-# 스레드 수 -> P코어 물리코어 (i7-14700F: SMT 짝 제외 짝수 번호)
+# 스레드 수 -> 고정할 코어. PCORES (쉼표 구분, 기본은 i7-14700F 의 P코어 물리코어 8개) 의 앞에서 N개.
+# 다른 CPU 에서는 서로 다른 물리코어 8개를 지정한다. 예: PCORES=0,1,2,3,4,5,6,7
+PCORES=${PCORES:-0,2,4,6,8,10,12,14}
 cpus_for() {
   case $1 in
-    1) echo 0 ;; 2) echo 0,2 ;; 4) echo 0,2,4,6 ;; 8) echo 0,2,4,6,8,10,12,14 ;;
+    1|2|4|8) ;;
     *) echo "지원하지 않는 스레드 수: $1" >&2; return 1 ;;
   esac
+  local n; n=$(echo "$PCORES" | tr ',' '\n' | grep -c .)
+  [ "$n" -ge "$1" ] || { echo "PCORES 에 코어가 $n 개뿐이다 ($1 개 필요): $PCORES" >&2; return 1; }
+  echo "$PCORES" | cut -d, -f1-"$1"
 }
 
 # 결과 파일이 온전한가: 헤더 + pp 1행 + tg 1행

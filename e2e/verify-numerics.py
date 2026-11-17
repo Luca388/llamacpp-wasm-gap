@@ -17,7 +17,7 @@ NODE = os.environ.get('NODE_BIN', str(HOME / 'emsdk/node/24.19.0_64bit/bin/node'
 BIN, M = WS / 'e2e-bin', WS / 'models'
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path(os.environ.get('OUTDIR', WS / 'results/numerics'))
-CPUS = '0,2,4,6,8,10,12,14'
+CPUS = os.environ.get('PCORES', '0,2,4,6,8,10,12,14')  # 고정할 코어 (scripts/bench-lib.sh 참고)
 MODELS = 'smollm2-135m qwen2.5-0.5b tinyllama-1.1b llama3.2-1b'.split()
 BUILDS = [('native', [str(BIN / 'e2e-native')]), ('wasm64', [NODE, str(BIN / 'e2e.js')]), ('wasm32', [NODE, str(BIN / 'e2e32.js')])]
 

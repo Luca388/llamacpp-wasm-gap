@@ -13,8 +13,8 @@ LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}; WS=
 NODE=${NODE_BIN:-$HOME/emsdk/node/24.19.0_64bit/bin/node}
 OUT=${OUTDIR:-$WS/results/chrome-validation}; mkdir -p "$OUT"
 STEPS=${STEPS:-"1 2 3 4"}
-P8=0,2,4,6,8,10,12,14
-cpus_for() { case $1 in 1) echo 0;; 2) echo 0,2;; 4) echo 0,2,4,6;; *) echo $P8;; esac; }
+P8=${PCORES:-0,2,4,6,8,10,12,14}
+cpus_for() { echo "$P8" | cut -d, -f1-"$1"; }
 FAILS=0
 { echo "date: $(date -Is)"; echo "smt: $(cat /sys/devices/system/cpu/smt/control)";
   echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"; echo "chrome: $($CHROME --version)";

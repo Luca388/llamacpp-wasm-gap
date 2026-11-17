@@ -10,7 +10,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}; M=${MODELS:-$HOME/wasm-study/models}
 NODE=${NODE_BIN:-$HOME/emsdk/node/24.19.0_64bit/bin/node}
 OUTDIR=${OUTDIR:-$HOME/wasm-study/results/chrome}; mkdir -p "$OUTDIR"
-CPUS=0,2,4,6,8,10,12,14
+CPUS=${PCORES:-0,2,4,6,8,10,12,14}
 ARGS=(-p ${PP:-512} -n ${TG:-128} -r ${REPS:-10} -t 8 -lm none -o json)   # json: 반복별 값(samples_ns)이 남는다
 MODELS_LIST=${ONLY:-"smollm2-135m-Q4_K_M qwen2.5-0.5b-Q4_K_M tinyllama-1.1b-Q4_K_M llama3.2-1b-Q4_K_M"}
 { echo "date: $(date -Is)"; echo "smt: $(cat /sys/devices/system/cpu/smt/control)"; echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)";

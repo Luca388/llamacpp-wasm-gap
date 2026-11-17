@@ -18,7 +18,7 @@ for mdl in smollm2-135m-Q4_K_M qwen2.5-0.5b-Q4_K_M llama3.2-1b-Q4_K_M pure-llama
   [ -f "$M/$mdl.gguf" ] || continue
   [ -s "$OUT/$mdl.txt" ] && { echo "skip $mdl"; continue; }
   d=$P/run-$mdl; rm -rf "$d"; mkdir -p "$d"; cd "$d"
-  taskset -c 0,2,4,6,8,10,12,14 $NODE --prof "$JS" -m "$M/$mdl.gguf" \
+  taskset -c ${PCORES:-0,2,4,6,8,10,12,14} $NODE --prof "$JS" -m "$M/$mdl.gguf" \
       -p $PP -n $TG -t $T -r $REPS -lm none >/dev/null 2>&1
   BIG=$(ls -S isolate-*.log 2>/dev/null | head -1)
   [ -n "$BIG" ] || { echo "FAIL $mdl (프로파일 없음)"; continue; }

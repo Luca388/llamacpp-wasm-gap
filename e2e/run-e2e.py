@@ -28,7 +28,7 @@ PROMPT = HERE / 'prompt.txt'
 REPS = int(os.environ.get('REPS', 10))
 NGEN = int(os.environ.get('NGEN', 128))
 THREADS = int(os.environ.get('THREADS', 8))
-CPUS = {1: '0', 2: '0,2', 4: '0,2,4,6', 8: '0,2,4,6,8,10,12,14'}[THREADS]
+CPUS = ','.join(os.environ.get('PCORES', '0,2,4,6,8,10,12,14').split(',')[:THREADS])  # 고정할 코어 (scripts/bench-lib.sh 참고)
 OUT = pathlib.Path(os.environ.get('OUTDIR', WS / 'results/e2e'))
 
 MODELS = os.environ.get('MODELS', 'smollm2-135m qwen2.5-0.5b tinyllama-1.1b llama3.2-1b').split()
