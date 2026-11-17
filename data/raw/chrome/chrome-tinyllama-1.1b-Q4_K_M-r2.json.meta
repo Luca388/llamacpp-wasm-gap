@@ -1,0 +1,41 @@
+{
+ "browser": "Chrome/154.0.8037.57",
+ "v8": "15.4.80.11",
+ "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+ "crossOriginIsolated": true,
+ "hardwareConcurrency": 8,
+ "status": "exit 0",
+ "model": "tinyllama-1.1b-Q4_K_M.gguf",
+ "args": [
+  "-p",
+  "512",
+  "-n",
+  "128",
+  "-r",
+  "10",
+  "-t",
+  "8",
+  "-lm",
+  "none",
+  "-o",
+  "json"
+ ],
+ "t_model_fetch_ms": 766.6549997329712,
+ "stderr": [
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist",
+  "#ERR ggml_backend_load_best: search path  does not exist"
+ ]
+}

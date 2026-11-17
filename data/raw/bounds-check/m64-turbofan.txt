@@ -1,0 +1,96 @@
+# node v24.19.0 --no-liftoff --no-wasm-lazy-compilation --print-wasm-code, m64.wat 의 sum 함수
+--- WebAssembly code ---
+name: wasm-function[0]
+index: 0
+kind: wasm function
+compiler: TurboFan
+Body (size = 320 = 316 + 4 padding)
+Instructions (size = 300)
+0xe9c20c2d840     0  55                   push rbp
+0xe9c20c2d841     1  4889e5               REX.W movq rbp,rsp
+0xe9c20c2d844     4  6a08                 push 0x8
+0xe9c20c2d846     6  56                   push rsi
+0xe9c20c2d847     7  4883ec28             REX.W subq rsp,0x28
+0xe9c20c2d84b     b  488b5e1f             REX.W movq rbx,[rsi+0x1f]
+0xe9c20c2d84f     f  33c9                 xorl rcx,rcx
+0xe9c20c2d851    11  660f1f840000000000   nop
+0xe9c20c2d85a    1a  660f1f840000000000   nop
+0xe9c20c2d863    23  660f1f840000000000   nop
+0xe9c20c2d86c    2c  660f1f840000000000   nop
+0xe9c20c2d875    35  660f1f840000000000   nop
+0xe9c20c2d87e    3e  6690                 nop
+0xe9c20c2d880    40  48beedffffff03000000 REX.W movq rsi,0x3ffffffed
+0xe9c20c2d88a    4a  483bc6               REX.W cmpq rax,rsi
+0xe9c20c2d88d    4d  0f83d1000000         jnc 0xe9c20c2d964  <+0x124>
+0xe9c20c2d893    53  8b7c0310             movl rdi,[rbx+rax*1+0x10]
+0xe9c20c2d897    57  03cf                 addl rcx,rdi
+0xe9c20c2d899    59  488d7804             REX.W leaq rdi,[rax+0x4]
+0xe9c20c2d89d    5d  83c2ff               addl rdx,0xff
+0xe9c20c2d8a0    60  0f8467000000         jz 0xe9c20c2d90d  <+0xcd>
+0xe9c20c2d8a6    66  483bfe               REX.W cmpq rdi,rsi
+0xe9c20c2d8a9    69  0f83b0000000         jnc 0xe9c20c2d95f  <+0x11f>
+0xe9c20c2d8af    6f  448b440314           movl r8,[rbx+rax*1+0x14]
+0xe9c20c2d8b4    74  4103c8               addl rcx,r8
+0xe9c20c2d8b7    77  4883c704             REX.W addq rdi,0x4
+0xe9c20c2d8bb    7b  83c2ff               addl rdx,0xff
+0xe9c20c2d8be    7e  0f8450000000         jz 0xe9c20c2d914  <+0xd4>
+0xe9c20c2d8c4    84  483bfe               REX.W cmpq rdi,rsi
+0xe9c20c2d8c7    87  0f838d000000         jnc 0xe9c20c2d95a  <+0x11a>
+0xe9c20c2d8cd    8d  448b440318           movl r8,[rbx+rax*1+0x18]
+0xe9c20c2d8d2    92  4103c8               addl rcx,r8
+0xe9c20c2d8d5    95  4883c704             REX.W addq rdi,0x4
+0xe9c20c2d8d9    99  83c2ff               addl rdx,0xff
+0xe9c20c2d8dc    9c  0f8436000000         jz 0xe9c20c2d918  <+0xd8>
+0xe9c20c2d8e2    a2  493b65a0             REX.W cmpq rsp,[r13-0x60]
+0xe9c20c2d8e6    a6  0f8634000000         jna 0xe9c20c2d920  <+0xe0>
+0xe9c20c2d8ec    ac  483bfe               REX.W cmpq rdi,rsi
+0xe9c20c2d8ef    af  0f8360000000         jnc 0xe9c20c2d955  <+0x115>
+0xe9c20c2d8f5    b5  8b74031c             movl rsi,[rbx+rax*1+0x1c]
+0xe9c20c2d8f9    b9  03ce                 addl rcx,rsi
+0xe9c20c2d8fb    bb  488d4704             REX.W leaq rax,[rdi+0x4]
+0xe9c20c2d8ff    bf  83c2ff               addl rdx,0xff
+0xe9c20c2d902    c2  0f8578ffffff         jnz 0xe9c20c2d880  <+0x40>
+0xe9c20c2d908    c8  e90f000000           jmp 0xe9c20c2d91c  <+0xdc>
+0xe9c20c2d90d    cd  8bc1                 movl rax,rcx
+0xe9c20c2d90f    cf  488be5               REX.W movq rsp,rbp
+0xe9c20c2d912    d2  5d                   pop rbp
+0xe9c20c2d913    d3  c3                   retl
+0xe9c20c2d914    d4  8bc1                 movl rax,rcx
+0xe9c20c2d916    d6  ebf7                 jmp 0xe9c20c2d90f  <+0xcf>
+0xe9c20c2d918    d8  8bc1                 movl rax,rcx
+0xe9c20c2d91a    da  ebf3                 jmp 0xe9c20c2d90f  <+0xcf>
+0xe9c20c2d91c    dc  8bc1                 movl rax,rcx
+0xe9c20c2d91e    de  ebef                 jmp 0xe9c20c2d90f  <+0xcf>
+0xe9c20c2d920    e0  48894de8             REX.W movq [rbp-0x18],rcx
+0xe9c20c2d924    e4  488955e0             REX.W movq [rbp-0x20],rdx
+0xe9c20c2d928    e8  48897dd8             REX.W movq [rbp-0x28],rdi
+0xe9c20c2d92c    ec  48895dd0             REX.W movq [rbp-0x30],rbx
+0xe9c20c2d930    f0  488945c8             REX.W movq [rbp-0x38],rax
+0xe9c20c2d934    f4  e8d7f9ffff           call 0xe9c20c2d310  (jump table)
+0xe9c20c2d939    f9  8b4de8               movl rcx,[rbp-0x18]
+0xe9c20c2d93c    fc  488b55e0             REX.W movq rdx,[rbp-0x20]
+0xe9c20c2d940   100  488b7dd8             REX.W movq rdi,[rbp-0x28]
+0xe9c20c2d944   104  488b5dd0             REX.W movq rbx,[rbp-0x30]
+0xe9c20c2d948   108  488b45c8             REX.W movq rax,[rbp-0x38]
+0xe9c20c2d94c   10c  488b352fffffff       REX.W movq rsi,[rip+0xffffff2f]
+0xe9c20c2d953   113  eb97                 jmp 0xe9c20c2d8ec  <+0xac>
+0xe9c20c2d955   115  e8f6f6ffff           call 0xe9c20c2d050  (jump table)
+0xe9c20c2d95a   11a  e8f1f6ffff           call 0xe9c20c2d050  (jump table)
+0xe9c20c2d95f   11f  e8ecf6ffff           call 0xe9c20c2d050  (jump table)
+0xe9c20c2d964   124  e8e7f6ffff           call 0xe9c20c2d050  (jump table)
+0xe9c20c2d969   129  90                   nop
+0xe9c20c2d96a   12a  6690                 nop
+
+Protected instructions:
+ pc offset
+        53         
+        6f         
+        8d         
+        b5         
+
+Source positions:
+ pc offset  position
+        53         9
+        e0         3
+       115         9
+

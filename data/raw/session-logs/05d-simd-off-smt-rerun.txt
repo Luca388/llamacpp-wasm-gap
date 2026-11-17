@@ -1,0 +1,76 @@
+# 주장: SIMD 커널 제외 Q4_K 계측을 SMT 켠 상태와 끈 상태로 쟀을 때 SIMD opcode 수는 1t, 8t 모두 한 개까지 같고,
+#       총합은 8t 에서 0.04% 차이.
+# 위치: RESULTS.md 6절 "같은 양자화(Q4_K)에서 SIMD 커널만 제외" (405행)
+# 출처: 측정 당시 터미널 출력 (세션 07e45cf3, 2026-09-29). SMT 끈 쪽의 카운트 원본은 data/logexec-raw-generic/ 에 있다.
+# 확인: 8t SMT 켬 2,054,347,516,780 vs SMT 끔 2,053,548,778,221 => -0.039% (문서 "0.04%" 일치).
+#       SIMD 8t 570,951,837,881 양쪽 같음, 1t 570,931,580,277 양쪽 같음.
+
+---- 세션 07e45cf3, 2026-09-29T06:08:27 UTC ----
+$ S=<scratchpad>; cd ~/wasm-inference-bench/llamacpp && python3 scripts/logexec-join.py $S/lx-generic/llama-bench-inst-regions.csv $S/lx-generic/q4k-8t.csv 2>&1 | head -40
+
+총 실행 명령어 2,054,347,516,780개  (매핑 안 된 블록 0개)
+
+  LOCAL      764,349,878,743   37.21%
+  SIMD       570,951,837,881   27.79%
+  INT        426,900,678,205   20.78%
+  MEM        254,647,109,966   12.40%
+  CTRL        27,403,601,706    1.33%
+  FLOAT        9,488,129,254    0.46%
+  CALL           522,550,277    0.03%
+  OTHER           83,730,748    0.00%
+
+상위 함수:
+  func[2778]                                        97.77%
+  func[1751]                                         0.92%
+  func[1142]                                         0.25%
+  func[2794]                                         0.23%
+  func[87]                                           0.21%
+
+---- 세션 07e45cf3, 2026-09-29T06:13:10 UTC ----
+$ S=<scratchpad>; cd ~/wasm-inference-bench/llamacpp && python3 scripts/logexec-join.py $S/lx-generic/llama-bench-inst-regions.csv $S/lx-generic/q4k-1t.csv 2>&1 | head -12; head -3 data/logexec-regions-8t.csv
+
+총 실행 명령어 2,042,273,621,838개  (매핑 안 된 블록 0개)
+
+  LOCAL      759,744,296,212   37.20%
+  SIMD       570,931,580,277   27.96%
+  INT        423,187,681,400   20.72%
+  MEM        253,871,054,123   12.43%
+  CTRL        24,639,119,075    1.21%
+  FLOAT        9,444,412,903    0.46%
+  CALL           373,328,075    0.02%
+  OTHER           82,149,773    0.00%
+
+상위 함수:
+block_id,function,LOCAL,INT,SIMD,MEM,CTRL,FLOAT,CALL,OTHER,total
+0,emscripten_builtin_free,11,8,0,2,3,0,0,0,24
+1,emscripten_builtin_free,11,8,0,2,3,0,0,0,24
+
+---- 세션 07e45cf3, 2026-09-29T06:42:09 UTC ----
+$ F=<tasks>/b723zb9it.output; timeout 500 bash -c "until grep -q 'q4k-1t.csv' $F 2>/dev/null; do read -t 5 < /dev/zero 2>/dev/null || true; done"; cat $F; S=<scratchpad>; cd ~/wasm-inference-bench/llamacpp && for t in 8t 1t; do echo "== SMT off $t"; python3 scripts/logexec-join.py $S/lx-generic/llama-bench-inst-regions.csv $S/lx-generic/smtoff/q4k-$t.csv | head -6; done
+
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |           pp128 |         14.37 ± 0.00 |
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |            tg32 |          9.71 ± 0.00 |
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       1 |       none |           pp128 |          2.19 ± 0.00 |
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       1 |       none |            tg32 |          1.63 ± 0.00 |
+total 56
+drwxrwxr-x 2 <user> <user>  4096 Sep 29 15:42 .
+drwxrwxr-x 3 <user> <user>  4096 Sep 29 15:39 ..
+-rw-rw-r-- 1 <user> <user> 21653 Sep 29 15:42 q4k-1t.csv
+-rw-rw-r-- 1 <user> <user> 22209 Sep 29 15:39 q4k-8t.csv
+
+[exited with code 0]
+== SMT off 8t
+총 실행 명령어 2,053,548,778,221개  (매핑 안 된 블록 0개)
+
+  LOCAL      764,083,072,094   37.21%
+  SIMD       570,951,837,881   27.80%
+  INT        426,635,138,868   20.78%
+  MEM        254,644,589,480   12.40%
+== SMT off 1t
+총 실행 명령어 2,042,273,963,712개  (매핑 안 된 블록 0개)
+
+  LOCAL      759,744,420,047   37.20%
+  SIMD       570,931,580,277   27.96%
+  INT        423,187,787,358   20.72%
+  MEM        253,871,101,151   12.43%
+

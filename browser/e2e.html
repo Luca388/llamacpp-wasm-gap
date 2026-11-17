@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>e2e (Chrome)</title>
+<!-- e2e.cpp 웹 빌드의 엔드투엔드 측정 페이지. run-e2e-chrome.mjs 가 COOP/COEP 헤더와 함께 제공한다.
+     /e2e.html?model=<gguf>&args=<JSON 배열: e2e 인자 (-m, -f 제외)>
+     페이지 시각은 모두 epoch ms (performance.timeOrigin + performance.now()), C++ 의 main_epoch_ms 와 같은 시계.
+       nav_ms            페이지 이동 시작 (performance.timeOrigin) = Node 의 launch_ms 에 해당
+       js_start_ms       이 스크립트 실행 시작
+       worker_first/last_ms, n_workers   pthread 풀 Worker 생성
+       inst_start/end_ms WebAssembly.instantiateStreaming / instantiate (다운로드 + 컴파일 + 인스턴스화)
+       runtime_ready_ms  워커들이 모듈을 적재하고 런타임 준비 완료
+       model_fetch_start/end_ms, model_write_end_ms  모델 다운로드(로컬 서버) 와 메모리 파일시스템 쓰기 (브라우저에만 있는 단계)
+       call_main_ms      callMain 호출 (이후 main 은 워커에서 실행)
+       exit_ms           main 종료 (onExit) = Node 의 exit_ms 에 해당
+       wasm_resource     .wasm 의 Resource Timing (transferSize 0 이면 HTTP 캐시에서 옴) -->
+<script>
+const now = () => performance.timeOrigin + performance.now();
+const P = { nav_ms: performance.timeOrigin, js_start_ms: now(), n_workers: 0 };
+const q = new URLSearchParams(location.search);
+const lines = [];
+let reported = false;
+
+const OrigWorker = self.Worker;
+self.Worker = class extends OrigWorker {
+  constructor(...a) {
+    const t = now();
+    if (P.worker_first_ms === undefined) P.worker_first_ms = t;
+    super(...a);
+    P.worker_last_ms = now();
+    P.n_workers++;
+  }
+};
+for (const fn of ['instantiateStreaming', 'instantiate']) {
+  const orig = WebAssembly[fn];
+  WebAssembly[fn] = async function (...a) {
+    const first = P.inst_start_ms === undefined;
+    if (first) { P.inst_start_ms = now(); P.inst_api = fn; }
+    const r = await orig.apply(this, a);
+    if (first) P.inst_end_ms = now();
+    return r;
+  };
+}
+
+function report(status) {
+  if (reported) return;
+  reported = true;
+  P.exit_ms = now();
+  const w = performance.getEntriesByType('resource').find((e) => e.name.endsWith('.wasm'));
+  if (w) P.wasm_resource = { start: w.startTime, end: w.responseEnd, transferSize: w.transferSize, encodedBodySize: w.encodedBodySize };
+  fetch('/result', { method: 'POST', body: JSON.stringify({ status, lines, page: P, isolated: self.crossOriginIsolated, ua: navigator.userAgent }) })
+    .then(() => { window.__done = status; });
+}
+
+var Module = {
+  print: (t) => lines.push(t),
+  printErr: (t) => lines.push('#ERR ' + t),
+  onRuntimeInitialized: async () => {
+    P.runtime_ready_ms = now();
+    try {
+      P.model_fetch_start_ms = now();
+      const [m, pr] = await Promise.all([fetch('/models/' + q.get('model')), fetch('/prompt.txt')]);
+      if (!m.ok || !pr.ok) throw new Error('fetch ' + m.status + ' ' + pr.status);
+      const buf = new Uint8Array(await m.arrayBuffer());
+      const prompt = await pr.text();
+      P.model_fetch_end_ms = now();
+      Module.FS.writeFile('/m.gguf', buf);
+      Module.FS.writeFile('/prompt.txt', prompt);
+      P.model_write_end_ms = now();
+      P.call_main_ms = now();
+      Module.callMain(['-m', '/m.gguf', '-f', '/prompt.txt', ...JSON.parse(q.get('args'))]);
+    } catch (e) {
+      report('error ' + e);
+    }
+  },
+  onExit: (code) => report('exit ' + code),
+  onAbort: (what) => report('abort ' + what),
+};
+</script>
+<script>
+  document.write('<script src="/bin/' + (q.get('js') || 'e2e-web.js') + '"><\/script>');
+</script>

@@ -1,0 +1,18 @@
+# 주장: .wasm(2.8 MB) 을 단독으로 읽으면 1 ms 인데, 워커 16개를 만든 직후에 읽으면 42~60 ms 걸렸다 (node 에서 따로 재현, 3회).
+# 위치: RESULTS.md 8-4 "wasm 시작 시간의 내역" (651행)
+# 출처: 측정 당시 터미널 출력 (2026-09-24).
+# 확인: 단독 0.9~1.6 ms, 워커 생성 직후 41.6~60.2 ms 일치.
+#       세부: 단독 읽기는 e2e.wasm (2,885,899 바이트), 워커 생성 직후 읽기는 e2e32.wasm (2,782,530 바이트) 으로 서로 다른 파일이다.
+#       크기는 4% 차이라 결론(수십 배 차이)에는 영향이 없다.
+
+---- 세션 0100ebd6, 2026-09-24T16:07:52 UTC ----
+$ NODE=~/emsdk/node/24.19.0_64bit/bin/node; for i in 1 2 3; do taskset -c 0,2,4,6,8,10,12,14 $NODE -e "
+const fs=require('fs');const t=performance.now();const b=fs.readFileSync('$HOME/wasm-study/e2e-bin/e2e.wasm');const t1=performance.now();
+const {Worker}=require('worker_threads');const ws=[];for(let i=0;i<16;i++)ws.push(new Worker('$HOME/wasm-study/e2e-bin/e2e.js',{workerData:'em-pthread'}));
+const t2=performance.now();const b2=fs.readFileSync('$HOME/wasm-study/e2e-bin/e2e32.wasm');const t3=performance.now();
+console.log('alone',(t1-t).toFixed(1),'ms  after-16-workers',(t3-t2).toFixed(1),'ms  bytes',b.length);ws.forEach(w=>w.terminate());"; done
+
+alone 1.6 ms  after-16-workers 60.2 ms  bytes 2885899
+alone 0.9 ms  after-16-workers 41.6 ms  bytes 2885899
+alone 0.9 ms  after-16-workers 49.7 ms  bytes 2885899
+

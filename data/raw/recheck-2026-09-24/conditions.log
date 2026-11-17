@@ -1,0 +1,6 @@
+date: 2026-09-24T21:05:33+09:00
+script: ./model-bench.sh
+PP=512 TG=128 REPS=10
+smt: off
+governor: powersave
+llama.cpp: 4cbe8b070

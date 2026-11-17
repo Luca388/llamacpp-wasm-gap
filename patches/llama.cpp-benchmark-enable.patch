@@ -1,0 +1,64 @@
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index 2cf9d9caf..f05fdb4bb 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -45,11 +45,27 @@
+ #include <vector>
+ #include <unordered_map>
+ 
++static int g_n_threads = 0; // 0 = auto
++
++static size_t get_n_threads() {
++    if (g_n_threads > 0) {
++        return (size_t) g_n_threads;
++    }
++    const char * env = getenv("GGML_N_THREADS");
++    if (env) {
++        const int n = atoi(env);
++        if (n > 0) {
++            return (size_t) n;
++        }
++    }
+ #ifdef __EMSCRIPTEN__
+-#   define N_THREADS 1
++    return 1;
+ #else
+-#   define N_THREADS std::thread::hardware_concurrency()
++    return std::thread::hardware_concurrency();
+ #endif
++}
++
++#define N_THREADS get_n_threads()
+ 
+ static void init_tensor_uniform(ggml_tensor * tensor, float min = -1.0f, float max = 1.0f) {
+     size_t nels = ggml_nelements(tensor);
+@@ -11515,6 +11531,17 @@ int main(int argc, char ** argv) {
+                 usage(argv);
+                 return 1;
+             }
++        } else if (strcmp(argv[i], "-t") == 0) {
++            if (i + 1 < argc) {
++                g_n_threads = atoi(argv[++i]);
++                if (g_n_threads < 1) {
++                    usage(argv);
++                    return 1;
++                }
++            } else {
++                usage(argv);
++                return 1;
++            }
+         } else if (strcmp(argv[i], "-j") == 0) {
+             if (i + 1 < argc) {
+                 parallel_workers = atoi(argv[++i]);
+diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
+index c8ad1db43..cb107f9df 100644
+--- a/tools/CMakeLists.txt
++++ b/tools/CMakeLists.txt
+@@ -13,6 +13,7 @@ llama_add_compile_flags()
+ # tools
+ 
+ if (EMSCRIPTEN)
++    add_subdirectory(llama-bench)
+ else()
+     add_subdirectory(batched-bench)
+     add_subdirectory(gguf-split)

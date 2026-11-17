@@ -1,0 +1,13 @@
+model,build,deterministic,greedy_same_prefix,n_gen,forced_top1_agree,forced_mismatch_steps,native_margin_at_mismatch,native_margin_median_all,forced_logit_absdiff_mean,forced_logit_absdiff_max
+smollm2-135m,native,True,128,128,100.0,,,2.132,0.0000,0.0000
+smollm2-135m,wasm64,True,4,128,98.4,4 22,0.005 0.125,2.132,0.2759,0.8671
+smollm2-135m,wasm32,True,4,128,98.4,4 22,0.005 0.125,2.132,0.2759,0.8671
+qwen2.5-0.5b,native,True,128,128,100.0,,,1.592,0.0000,0.0000
+qwen2.5-0.5b,wasm64,True,14,128,95.3,14 26 33 53 72 79,0.032 0.519 0.341 0.084 0.028 0.012,1.592,0.2049,0.8194
+qwen2.5-0.5b,wasm32,True,14,128,95.3,14 26 33 53 72 79,0.032 0.519 0.341 0.084 0.028 0.012,1.592,0.2049,0.8194
+tinyllama-1.1b,native,True,128,128,100.0,,,2.186,0.0000,0.0000
+tinyllama-1.1b,wasm64,True,76,128,98.4,76 99,0.064 0.175,2.186,0.0731,0.4224
+tinyllama-1.1b,wasm32,True,76,128,98.4,76 99,0.064 0.175,2.186,0.0731,0.4224
+llama3.2-1b,native,True,128,128,100.0,,,2.337,0.0000,0.0000
+llama3.2-1b,wasm64,True,5,128,97.7,5 83 98,0.019 0.010 0.028,2.337,0.0803,0.3737
+llama3.2-1b,wasm32,True,5,128,97.7,5 83 98,0.019 0.010 0.028,2.337,0.0803,0.3737

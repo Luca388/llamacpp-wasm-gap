@@ -1,0 +1,14 @@
+date: 2026-10-01T16:31:46+09:00
+cmd: llama-bench -p 0 -n 128 -d 0,480 -t 8 -r 10 -lm none -ctk KV -ctv KV -fa FA
+cpu_model=Intel(R) Core(TM) i7-14700F
+kernel=7.0.0-28-generic
+smt=off
+governor=powersave
+epp=balance_performance
+pstate=active no_turbo=0
+rapl_pl1_uw=65000000 rapl_pl2_uw=219000000
+env: 
+bin_sha256=1855ababa1fbc1d7494998fde04c8e1f502c9dc0b3a09003f756df26813e3bd8 llama-bench-native
+bin_sha256=6d87a9afbd35c976e2f6faa0432f8b79bd7dc15469632ebd4fc254b5bb27b7d0 llama-bench.js
+bin_sha256=860e254f6affed20f0e758f358cc7937383ec244330d5eba6a6b441b99c8c500 llama-bench.wasm
+resumed: 2026-10-01T16:47:17+09:00 smt=off

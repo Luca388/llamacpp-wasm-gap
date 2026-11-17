@@ -1,0 +1,12 @@
+# 모델·대용량 (다운로드 스크립트로 받음)
+*.gguf
+models/
+*.wasm
+# 계측 중간 산출물
+isolate-*.log
+*-inst-disasm.txt
+__pycache__/
+*.pyc
+.DS_Store
+# Chrome 측정 도구 의존성 (npm install puppeteer-core)
+node_modules

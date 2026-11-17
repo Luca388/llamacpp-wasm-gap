@@ -1,0 +1,4 @@
+pp=512 tg=128 reps=10 threads=8 cpus=0,2,4,6,8,10,12,14 lm=none extra=
+launcher=
+bin_sha256=048679cf55a31fedea891f9fcb18348feb1a1537f4a4e0ad15228d35a2d9d2c2 llama-bench
+model_sha256=2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d smollm2-135m-Q4_K_M.gguf

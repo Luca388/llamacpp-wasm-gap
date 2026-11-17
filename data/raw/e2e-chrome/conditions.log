@@ -1,0 +1,23 @@
+date: 2026-09-29T16:42:29+0900
+reps=10 (+1 warmup) ngen=128 prefill_reps=1 threads=8 cpus=0,2,4,6,8,10,12,14 order=rep>model>build, rotated per rep
+builds: ['native-pool-mmap', 'wasm', 'chrome', 'chrome-eager', 'chrome-revisit']
+chrome: Google Chrome for Testing 154.0.8037.57
+node: v24.19.0
+bin_sha256=7b22ad25936fd7858392a9e4ed395b68b1ab390b6ef0e4a5eccaa65b4489f351 e2e-native
+bin_sha256=1f1a2c6bae2873da0055ba5384f4796a74af79b118bc2a4334cf8819e07594f9 e2e.js
+bin_sha256=dc81d192a581457679268171673e5c2c476be60f3452e1351410e8a4bea6a985 e2e.wasm
+bin_sha256=a8e9ec034e85981ee322d7adc620014762f34ef7e49bc406589f9fd05d1fcf0a e2e-web.js
+bin_sha256=bdb0e53ffd0c500bd15934d2f9a86c2464a95e0885ef4061b9c8bb883a5a17cc e2e-web.wasm
+prompt_sha256=816fd1349b0886c7185cb51277a7c4326ce8827b4a048cd39086099dee6e7f64 prompt.txt
+model_sha256=2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d smollm2-135m-Q4_K_M.gguf
+model_sha256=6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653 qwen2.5-0.5b-Q4_K_M.gguf
+model_sha256=9fecc3b3cd76bba89d504f29b616eedf7da85b96540e490ca5824d3f7d2776a0 tinyllama-1.1b-Q4_K_M.gguf
+model_sha256=6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 llama3.2-1b-Q4_K_M.gguf
+cpu_model=Intel(R) Core(TM) i7-14700F
+kernel=7.0.0-28-generic
+smt=off
+governor=powersave
+epp=balance_performance
+pstate=active no_turbo=0
+rapl_pl1_uw=65000000 rapl_pl2_uw=219000000
+env: 

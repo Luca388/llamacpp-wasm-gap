@@ -1,0 +1,31 @@
+=== 스레드 1 ===
+  OK   native-pool smollm2-135m-Q4_K_M (28초)
+  OK   native-pool qwen2.5-0.5b-Q4_K_M (88초)
+  OK   native-omp smollm2-135m-Q4_K_M (27초)
+  OK   native-omp qwen2.5-0.5b-Q4_K_M (89초)
+  OK   wasm smollm2-135m-Q4_K_M (105초)
+  OK   wasm qwen2.5-0.5b-Q4_K_M (330초)
+=== 스레드 2 ===
+  OK   native-pool smollm2-135m-Q4_K_M (14초)
+  OK   native-pool qwen2.5-0.5b-Q4_K_M (45초)
+  OK   native-omp smollm2-135m-Q4_K_M (16초)
+  OK   native-omp qwen2.5-0.5b-Q4_K_M (47초)
+  OK   wasm smollm2-135m-Q4_K_M (56초)
+  OK   wasm qwen2.5-0.5b-Q4_K_M (169초)
+=== 스레드 4 ===
+  OK   native-pool smollm2-135m-Q4_K_M (8초)
+  OK   native-pool qwen2.5-0.5b-Q4_K_M (26초)
+  OK   native-omp smollm2-135m-Q4_K_M (10초)
+  OK   native-omp qwen2.5-0.5b-Q4_K_M (28초)
+  OK   wasm smollm2-135m-Q4_K_M (31초)
+  OK   wasm qwen2.5-0.5b-Q4_K_M (91초)
+=== 스레드 8 ===
+  OK   native-pool smollm2-135m-Q4_K_M (6초)
+  OK   native-pool qwen2.5-0.5b-Q4_K_M (18초)
+  OK   native-omp smollm2-135m-Q4_K_M (8초)
+  OK   native-omp qwen2.5-0.5b-Q4_K_M (20초)
+  OK   wasm smollm2-135m-Q4_K_M (23초)
+  OK   wasm qwen2.5-0.5b-Q4_K_M (59초)
+완료 -> ~/wasm-study/results/thread-v2
+
+[exited with code 0]

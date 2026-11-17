@@ -1,0 +1,9 @@
+cmd: llama-bench -p 256 -n 64 -t 8 -r 5 -lm none
+cpu_model=Intel(R) Core(TM) i7-14700F
+kernel=7.0.0-28-generic
+smt=off
+governor=powersave
+epp=balance_performance
+pstate=active no_turbo=0
+rapl_pl1_uw=65000000 rapl_pl2_uw=219000000
+env: 

@@ -1,0 +1,283 @@
+# 주장 (6절 측정 방법·방법 검증):
+#   - 총 15,207 개 계측 지점 (6절 1번)
+#   - (a) 원본과 계측본(로깅 제외)의 명령어 구성 차이: SIMD/INT/MEM/CTRL 0.00%, 전체 +0.12%
+#   - (b) wasm-interp 정답 대조: 분기 없는 중첩 루프 LOCAL 2,803 / INT 2,352, 조건 분기 + continue LOCAL 923 / INT 782
+#   - 초기 구현(영역 경계 = 다음 로깅 지점)은 20~32% 과대계상
+# 위치: RESULTS.md 6절 "측정 방법" (295행), "방법 검증 (3중)" (309~320행)
+# 출처: 측정 당시 터미널 출력 (2026-09-23). 중간 파일(/tmp/*-disasm.txt, /tmp/trace.txt 등)은 남기지 않음.
+# 확인:
+#   - 15,207 = 그때의 1스레드 계측 빌드(build-wasm-inst) 디스어셈블리에서 "call 54" (log_execution) 개수.
+#     data/logexec-regions-1t.csv(15,137 블록), -8t.csv(15,471 블록)는 이후 다시 만든 계측 빌드의 구성표라 개수가 다르다.
+#     15,207 은 지금 저장소의 구성표와 직접 대응하지 않는다.
+#   - (a) 전체 +0.12% 일치. LOCAL 은 +0.30% (로깅 호출 주변 local 명령), 나머지 대분류 0.00%.
+#   - (b) 정답 2,803 / 2,352 (손 계산 5,707개와도 일치), 923 / 782 일치.
+#   - 과대계상: 초기 방법은 케이스 1 에서 LOCAL 3,703 (+32.1%), INT 2,952 (+25.5%),
+#     케이스 2 에서 LOCAL +26.0%, INT +20.5% => 20.5~32.1%, "20~32%" 와 일치.
+
+---- 세션 0100ebd6, 2026-09-23T11:50:09 UTC ----
+$ cd ~/llama.cpp/build-wasm-inst/bin && echo "=== 1) 전체 계측 지점 수 vs 실행된 수 ==="; grep -c "call 54" /tmp/inst-disasm.txt; echo "  (위=총 계측지점, 실행된 블록=2530)"; echo; echo "=== 2) 계측으로 코드가 바뀌었나 - 원본 vs 계측본 명령어 구성 ==="; ~/wabt/bin/wasm-objdump -d llama-bench.wasm > /tmp/orig-disasm.txt 2>/dev/null; python3 - <<'PY'
+import re, collections
+INSN=re.compile(r'^\s*[0-9a-f]+:\s+[0-9a-f ]+\|\s*(\S+)(?:\s+(.*))?$')
+def klass(op):
+    if op.startswith(('v128.','i8x16.','i16x8.','i32x4.','i64x2.','f32x4.','f64x2.')): return 'SIMD'
+    if re.match(r'^[if](32|64)\.(load|store)',op) or op.startswith(('v128.load','v128.store')): return 'MEM'
+    if op.startswith(('local.','global.')): return 'LOCAL'
+    if op.startswith(('call','return_call')): return 'CALL'
+    if op in ('block','loop','if','else','end','br','br_if','br_table','return','select','unreachable','nop'): return 'CTRL'
+    if re.match(r'^[if](32|64)\.',op): return 'FLOAT' if op.startswith(('f32.','f64.')) else 'INT'
+    if op.startswith('memory.'): return 'MEM'
+    return 'OTHER'
+def hist(path, strip_log=False):
+    c=collections.Counter(); lines=[]
+    for line in open(path, errors='ignore'):
+        m=INSN.match(line)
+        if m and not m.group(1).startswith('local['): lines.append((m.group(1),(m.group(2) or '').strip()))
+    i=0
+    while i<len(lines):
+        op,arg=lines[i]
+        if strip_log and op=='i32.const' and i+1<len(lines) and lines[i+1][0]=='call' and lines[i+1][1].split()[0]=='54':
+            i+=2; continue
+        c[klass(op)]+=1; i+=1
+    return c
+a=hist('/tmp/orig-disasm.txt'); b=hist('/tmp/inst-disasm.txt', strip_log=True)
+ta,tb=sum(a.values()),sum(b.values())
+print(f"  원본 {ta:,}개  /  계측본(로깅 제외) {tb:,}개   차이 {100*(tb-ta)/ta:+.2f}%")
+print(f"  {'대분류':<8}{'원본':>10}{'계측본':>10}{'차이':>9}")
+for k in sorted(set(a)|set(b), key=lambda k:-a[k]):
+    print(f"  {k:<8}{a[k]:>10,}{b[k]:>10,}{100*(b[k]-a[k])/max(a[k],1):>8.2f}%")
+PY
+
+=== 1) 전체 계측 지점 수 vs 실행된 수 ===
+15207
+  (위=총 계측지점, 실행된 블록=2530)
+
+=== 2) 계측으로 코드가 바뀌었나 - 원본 vs 계측본 명령어 구성 ===
+  원본 1,286,763개  /  계측본(로깅 제외) 1,288,281개   차이 +0.12%
+  대분류             원본       계측본       차이
+  LOCAL      512,522   514,040    0.30%
+  INT        352,300   352,300    0.00%
+  MEM        190,561   190,561    0.00%
+  CTRL       146,407   146,407    0.00%
+  CALL        42,939    42,939    0.00%
+  SIMD        20,945    20,945    0.00%
+  FLOAT       14,314    14,314    0.00%
+  OTHER        6,775     6,775    0.00%
+
+---- 세션 0100ebd6, 2026-09-23T11:51:09 UTC ----
+$ cd /tmp && python3 - <<'PY'
+import re, collections
+c=collections.Counter()
+for line in open('/tmp/trace.txt'):
+    m=re.match(r'^#\d+\.\s+\d+:\s+V:\d+\s+\|\s+(\S+)', line)
+    if m: c[m.group(1)]+=1
+tot=sum(c.values())
+print(f"wasm-interp 트레이스: 총 {tot:,}개 명령어 실행\n")
+print("상위 명령어:")
+for op,n in c.most_common(14): print(f"  {op:<18}{n:>6}")
+# 분류 (wabt 내부 IR 기준)
+loc=sum(n for o,n in c.items() if o.startswith('local.'))
+i32=sum(n for o,n in c.items() if o.startswith('i32.'))
+ctl=sum(n for o,n in c.items() if o in ('br','br_if','br_unless','br_table','return','drop','drop_keep','alloca','call','nop','select'))
+print(f"\n  LOCAL(local.*)  {loc:>6}")
+print(f"  INT(i32.*)      {i32:>6}")
+print(f"  기타/제어        {ctl:>6}")
+print(f"\n[내 계측 방법]  LOCAL 1,163 / INT 942 / CTRL 342  = 2,447")
+print(f"[wasm-interp]  LOCAL {loc:,} / INT {i32:,} / 기타 {ctl:,}  = {tot:,}")
+print(f"\n  LOCAL 오차 {100*(1163-loc)/loc:+.1f}%    INT 오차 {100*(942-i32)/i32:+.1f}%")
+PY
+
+wasm-interp 트레이스: 총 1,927개 명령어 실행
+
+상위 명령어:
+  local.get            501
+  i32.const            362
+  local.tee            220
+  local.set            202
+  i32.add              160
+  select                80
+  i32.ne                80
+  br_unless             80
+  i32.xor               60
+  i32.eq                60
+  br                    59
+  i32.mul               20
+  i32.sub               20
+  i32.and               20
+
+  LOCAL(local.*)     923
+  INT(i32.*)         782
+  기타/제어           222
+
+[내 계측 방법]  LOCAL 1,163 / INT 942 / CTRL 342  = 2,447
+[wasm-interp]  LOCAL 923 / INT 782 / 기타 222  = 1,927
+
+  LOCAL 오차 +26.0%    INT 오차 +20.5%
+
+---- 세션 0100ebd6, 2026-09-23T11:51:57 UTC ----
+$ cd /tmp && source ~/emsdk/emsdk_env.sh >/dev/null 2>&1 && cat > /tmp/w.c <<'EOF'
+// 핫 커널과 같은 구조: 내부 조건분기 없는 중첩 루프
+int work(void){
+  int s=0;
+  for (int i=0;i<50;i++){
+    s += i*3; s ^= i; s -= 1;          // 바깥 루프 몸통 (분기 없음)
+    for (int j=0;j<4;j++){
+      s += i^j; s *= 3; s -= j;        // 안쪽 루프 몸통 (분기 없음)
+    }
+  }
+  return s;
+}
+EOF
+emcc /tmp/w.c -O1 -o /tmp/w.wasm --no-entry -sEXPORTED_FUNCTIONS=_work -sSTANDALONE_WASM 2>/dev/null
+~/wabt/bin/wasm-interp /tmp/w.wasm --run-export=work --trace 2>/dev/null > /tmp/wtrace.txt
+W=~/emsdk/upstream/bin/wasm-opt && $W -g --log-execution /tmp/w.wasm -o /tmp/w-inst.wasm --enable-bulk-memory --enable-sign-ext --enable-mutable-globals 2>/dev/null
+sed 's|/tmp/v-inst.wasm|/tmp/w-inst.wasm|;s|/tmp/v-logexec.csv|/tmp/w-logexec.csv|' /tmp/run-v.mjs > /tmp/run-w.mjs
+~/emsdk/node/24.19.0_64bit/bin/node /tmp/run-w.mjs
+~/wabt/bin/wasm-objdump -d /tmp/w-inst.wasm > /tmp/w-inst-disasm.txt 2>/dev/null
+LOGIDX=$(~/wabt/bin/wasm-objdump -x /tmp/w-inst.wasm 2>/dev/null | grep -oP 'func\[\K\d+(?=\] sig=\d+ <.*log_execution)')
+python3 - <<PY
+import re, collections
+# 정답 (wasm-interp)
+c=collections.Counter()
+for line in open('/tmp/wtrace.txt'):
+    m=re.match(r'^#\d+\.\s+\d+:\s+V:\d+\s+\|\s+(\S+)', line)
+    if m: c[m.group(1)]+=1
+loc=sum(n for o,n in c.items() if o.startswith('local.'))
+i32=sum(n for o,n in c.items() if o.startswith('i32.'))
+print(f"[정답 wasm-interp]  LOCAL {loc}  INT {i32}")
+PY
+echo "[내 방법]"; python3 ~/wasm-study/scripts/logexec-analyze.py /tmp/w-inst-disasm.txt /tmp/w-logexec.csv $LOGIDX | sed -n '1,9p'
+
+work() = -1180326234 / blocks: 4
+[정답 wasm-interp]  LOCAL 2803  INT 2352
+[내 방법]
+블록 4개 실행, 매핑 4개
+총 실행 명령어 7,507개
+
+대분류                  명령어 수       비중
+------------------------------------
+LOCAL                3,703   49.33%
+INT                  2,952   39.32%
+CTRL                   852   11.35%
+
+---- 세션 0100ebd6, 2026-09-23T11:53:10 UTC ----
+$ cat > ~/wasm-study/scripts/logexec-analyze.py <<'PY'
+#!/usr/bin/env python3
+"""
+실제 실행된 wasm 명령어 분포 산출 (계측 기반)
+
+  wasm-opt --log-execution 이 각 block/loop/if 시작점에 로깅을 삽입한다.
+  로깅 지점이 여는 영역은 "다음 로깅 지점" 이 아니라
+  "그 블록을 닫는 end" 에서 끝난다. 중첩을 스택으로 추적해야 한다.
+
+사용: logexec-analyze.py <inst-disasm.txt> <logexec.csv> [LOG_FUNC_IDX]
+"""
+import re, sys, csv, collections
+
+DIS, CNT = sys.argv[1], sys.argv[2]
+LOGIDX = sys.argv[3] if len(sys.argv)>3 else '54'
+
+FUNC=re.compile(r'^[0-9a-f]+ func\[(\d+)\](?: <(.+)>)?:')
+INSN=re.compile(r'^\s*[0-9a-f]+:\s+[0-9a-f ]+\|\s*(\S+)(?:\s+(.*))?$')
+OPEN={'block','loop','if'}
+def klass(op):
+    if op.startswith(('v128.','i8x16.','i16x8.','i32x4.','i64x2.','f32x4.','f64x2.')): return 'SIMD'
+    if re.match(r'^[if](32|64)\.(load|store)',op) or op.startswith(('v128.load','v128.store')): return 'MEM'
+    if op.startswith(('local.','global.')): return 'LOCAL'
+    if op.startswith(('call','return_call')): return 'CALL'
+    if op in ('block','loop','if','else','end','br','br_if','br_table','return','select','unreachable','nop'): return 'CTRL'
+    if re.match(r'^[if](32|64)\.',op): return 'FLOAT' if op.startswith(('f32.','f64.')) else 'INT'
+    if op.startswith('memory.'): return 'MEM'
+    return 'OTHER'
+
+region_hist=collections.defaultdict(collections.Counter)
+region_func={}
+
+def analyze_func(name, body):
+    """body: [(op,arg)] — 로깅 쌍 포함"""
+    depth=0
+    stack=[]            # [(region_id, depth_at_open)]
+    i=0
+    while i < len(body):
+        op,arg = body[i]
+        # 로깅 지점
+        if (op=='i32.const' and i+1 < len(body) and body[i+1][0]=='call'
+                and body[i+1][1].split()[0]==LOGIDX):
+            try: rid=int(arg.split()[0])
+            except Exception: rid=None
+            if rid is not None:
+                stack.append((rid, depth))
+                region_func.setdefault(rid, name)
+            i+=2; continue
+        cur = stack[-1][0] if stack else None
+        if cur is not None: region_hist[cur][klass(op)] += 1
+        # 중첩 갱신 (end 는 현재 영역에 귀속시킨 뒤 깊이를 줄인다)
+        if op in OPEN: depth += 1
+        elif op == 'end':
+            depth -= 1
+            while stack and stack[-1][1] > depth: stack.pop()
+        i+=1
+
+cur=None; body=[]
+for line in open(DIS, errors='ignore'):
+    m=FUNC.match(line)
+    if m:
+        if cur is not None: analyze_func(cur, body)
+        cur=m.group(2) or f"func[{m.group(1)}]"; body=[]; continue
+    if cur is None: continue
+    m=INSN.match(line)
+    if m and not m.group(1).startswith('local['):
+        body.append((m.group(1), (m.group(2) or '').strip()))
+if cur is not None: analyze_func(cur, body)
+
+counts={}
+for r in csv.DictReader(open(CNT)):
+    counts[int(r['block_id'])]=float(r['count'])
+
+total=collections.Counter(); grand=0.0
+per_func=collections.defaultdict(float)
+matched=0
+for bid,n in counts.items():
+    h=region_hist.get(bid)
+    if h is None: continue
+    matched+=1
+    for k,v in h.items(): total[k]+=n*v; grand+=n*v
+    per_func[region_func.get(bid,'?')] += n*sum(h.values())
+
+print(f"블록 {len(counts):,}개 실행, 매핑 {matched:,}개")
+print(f"총 실행 명령어 {grand:,.0f}개\n")
+print(f"{'대분류':<8}{'명령어 수':>18}{'비중':>9}")
+print("-"*36)
+for k,v in total.most_common():
+    print(f"{k:<8}{v:>18,.0f}{100*v/grand:>8.2f}%")
+print(f"\n{'상위 함수 (실행 명령어 기준)':<44}{'비중':>8}")
+print("-"*54)
+for f,v in sorted(per_func.items(), key=lambda kv:-kv[1])[:10]:
+    print(f"  {f[:42]:<42}{100*v/grand:>8.2f}%")
+PY
+echo "=== 검증: 손으로 계산한 정답 5,707개와 맞나 ===" && python3 ~/wasm-study/scripts/logexec-analyze.py /tmp/w-inst-disasm.txt /tmp/w-logexec.csv 0 | head -10
+
+=== 검증: 손으로 계산한 정답 5,707개와 맞나 ===
+블록 4개 실행, 매핑 4개
+총 실행 명령어 5,707개
+
+대분류                  명령어 수       비중
+------------------------------------
+LOCAL                2,803   49.12%
+INT                  2,352   41.21%
+CTRL                   552    9.67%
+
+상위 함수 (실행 명령어 기준)                                 비중
+
+---- 세션 0100ebd6, 2026-09-23T11:53:18 UTC ----
+$ cd /tmp && echo "=== 분기 포함 케이스 검증 (정답: LOCAL 923, INT 782) ==="; python3 ~/wasm-study/scripts/logexec-analyze.py /tmp/v-inst-disasm.txt /tmp/v-logexec.csv 0 | sed -n '1,9p'
+
+=== 분기 포함 케이스 검증 (정답: LOCAL 923, INT 782) ===
+블록 4개 실행, 매핑 4개
+총 실행 명령어 1,967개
+
+대분류                  명령어 수       비중
+------------------------------------
+LOCAL                  923   46.92%
+INT                    782   39.76%
+CTRL                   262   13.32%
+

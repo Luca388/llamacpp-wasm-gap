@@ -1,0 +1,38 @@
+# 주장: OpenMP 기본 대기 정책(passive)이 decode 를 늦춘다. OMP_WAIT_POLICY=active 면 native-pool 과 같다.
+#       OMP_PLACES 로 libgomp 가 직접 핀해도 taskset 과 같다 (296.0 / 117.4).
+# 위치: RESULTS.md 1절 "참고: llama.cpp 기본 빌드(native-omp, OpenMP) 기준" (81~85행 표와 문장)
+# 출처: 측정 당시 터미널 출력 (원본 CSV 는 남기지 않음). 8스레드, taskset -c 0,2,...,14.
+# 주의: RESULTS 표의 SmolLM2 열(257.6 / 471.4 / 466.4)은 두 번째 실행(reps 10, 아래 2번)에서,
+#       Qwen 열(118.4 / 147.2 / 148.6)과 OMP_PLACES 값(296.0 / 117.4)은 첫 번째 실행(reps 5, 아래 1번)에서 왔다.
+#       첫 번째 실행의 SmolLM2 값은 omp 298.5 / active 539.4 / pool 454.5 로, 같은 결론(active 가 pool 이상)이다.
+#       두 번째 실행의 pool tg 는 466.4 ± 32.4 (cv 약 7%) 로 흔들림이 크다.
+
+---- 세션 0100ebd6, 2026-09-24T04:04:15 UTC ----
+$ cd ~ && M=~/wasm-study/models && B=~/llama.cpp/build-cpu/bin/llama-bench && P=~/llama.cpp/build-cpu-pool/bin/llama-bench && C=0,2,4,6,8,10,12,14 && run(){ "$@" -p 512 -n 128 -t 8 -r 5 -lm none -o csv 2>/dev/null | awk -F, 'NR>1{gsub(/"/,""); printf "%s=%.1f ", ($34>0?"pp":"tg"), $40}'; echo; }; for m in smollm2-135m-Q4_K_M qwen2.5-0.5b-Q4_K_M; do echo "### $m ###"; printf "%-38s" "omp + taskset (현재 방식)"; run taskset -c $C $B -m $M/$m.gguf; printf "%-38s" "omp + OMP_PLACES 자체 핀 (taskset 없음)"; OMP_PLACES="{0},{2},{4},{6},{8},{10},{12},{14}" OMP_PROC_BIND=close run $B -m $M/$m.gguf; printf "%-38s" "omp + taskset + OMP_WAIT_POLICY=active"; OMP_WAIT_POLICY=active run taskset -c $C $B -m $M/$m.gguf; printf "%-38s" "pool + taskset (기준선)"; run taskset -c $C $P -m $M/$m.gguf; done
+
+### smollm2-135m-Q4_K_M ###
+omp + taskset (현재 방식)         pp=2318.4 tg=298.5 
+omp + OMP_PLACES 자체 핀 (taskset 없음)pp=2354.0 tg=296.0 
+omp + taskset + OMP_WAIT_POLICY=activepp=2370.7 tg=539.4 
+pool + taskset (기준선)            pp=2264.6 tg=454.5 
+### qwen2.5-0.5b-Q4_K_M ###
+omp + taskset (현재 방식)         pp=595.5 tg=118.4 
+omp + OMP_PLACES 자체 핀 (taskset 없음)pp=598.4 tg=117.4 
+omp + taskset + OMP_WAIT_POLICY=activepp=603.9 tg=147.2 
+pool + taskset (기준선)            pp=605.0 tg=148.6
+
+---- 세션 0100ebd6, 2026-09-24T04:05:46 UTC ----
+$ cd ~ && M=~/wasm-study/models/smollm2-135m-Q4_K_M.gguf && B=~/llama.cpp/build-cpu/bin/llama-bench && P=~/llama.cpp/build-cpu-pool/bin/llama-bench && W=~/llama.cpp/build-wasm-bench/bin/llama-bench.js && N=~/emsdk/node/24.19.0_64bit/bin/node && C=0,2,4,6,8,10,12,14 && freq(){ awk '{s+=$1;n++} END{printf "%.0f MHz", s/n/1000}' /sys/devices/system/cpu/cpu{0,2,4,6,8,10,12,14}/cpufreq/scaling_cur_freq; }; run(){ "$@" -p 512 -n 128 -t 8 -r 10 -lm none -o csv 2>/dev/null | awk -F, 'NR>1{gsub(/"/,""); printf "%s=%.1f±%.1f ", ($34>0?"pp":"tg"), $40, $41}'; }; echo "유휴 클럭: $(freq)"; echo; printf "%-30s" "pool (reps10)"; run taskset -c $C $P -m $M; echo " | 직후 클럭 $(freq)"; printf "%-30s" "omp+active (reps10)"; OMP_WAIT_POLICY=active run taskset -c $C $B -m $M; echo " | 직후 클럭 $(freq)"; printf "%-30s" "omp 기본 (reps10)"; run taskset -c $C $B -m $M; echo " | 직후 클럭 $(freq)"; printf "%-30s" "wasm (reps10)"; run taskset -c $C $N $W -m $M; echo " | 직후 클럭 $(freq)"; echo; echo "=== 이전 장기 배치(model-bench-v2)에서의 값 ==="; for b in native-pool native-omp wasm; do printf "%-14s" $b; awk -F, 'NR>1{gsub(/"/,""); printf "%s=%.1f ", ($34>0?"pp":"tg"), $40}' ~/wasm-study/results/model-bench/$b-smollm2-135m-t8.csv; echo; done
+
+유휴 클럭: 2822 MHz
+
+pool (reps10)                 pp=2362.8±0.9 tg=466.4±32.4  | 직후 클럭 4500 MHz
+omp+active (reps10)           pp=1706.4±3.7 tg=471.4±1.9  | 직후 클럭 4132 MHz
+omp 기본 (reps10)           pp=1698.7±14.1 tg=257.6±1.4  | 직후 클럭 4500 MHz
+wasm (reps10)                 pp=417.9±0.9 tg=237.0±2.5  | 직후 클럭 4643 MHz
+
+=== 이전 장기 배치(model-bench-v2)에서의 값 ===
+native-pool   pp=1753.7 tg=489.7 
+native-omp    pp=1719.5 tg=257.9 
+wasm          pp=425.4 tg=240.7
+

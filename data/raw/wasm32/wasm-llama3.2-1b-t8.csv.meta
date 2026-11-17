@@ -1,0 +1,14 @@
+pp=512 tg=128 reps=10 threads=8 cpus=0,2,4,6,8,10,12,14 lm=none extra=
+launcher=~/emsdk/node/24.19.0_64bit/bin/node
+launcher_version=v24.19.0
+bin_sha256=6d87a9afbd35c976e2f6faa0432f8b79bd7dc15469632ebd4fc254b5bb27b7d0 llama-bench.js
+bin_sha256=4b481224f2219c9ff83d23b60637a3adb251bb27aa1c1f5fa62debee8154dd27 llama-bench.wasm
+model_sha256=6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 llama3.2-1b-Q4_K_M.gguf
+cpu_model=Intel(R) Core(TM) i7-14700F
+kernel=7.0.0-28-generic
+smt=off
+governor=powersave
+epp=balance_performance
+pstate=active no_turbo=0
+rapl_pl1_uw=65000000 rapl_pl2_uw=219000000
+env: 

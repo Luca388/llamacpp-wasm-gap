@@ -1,0 +1,65 @@
+model,quant,threads,role,n_prompt,n_gen,total_insns,category,share_pct,insns,pp_tok_per_sec,tg_tok_per_sec,method
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,LOCAL,41.32,351827752996,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,SIMD,25.72,218957674289,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,INT,24.5,208588272962,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,MEM,5.15,43887132526,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,CTRL,2.03,17305463078,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,FLOAT,1.2,10220449511,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,CALL,0.06,522542026,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),8,주 결과,128,32,851393015510,OTHER,0.01,83728122,68.277,42.347,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,INT,44.48,1276738083220,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,LOCAL,28.65,822420279988,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,MEM,24.57,705416579967,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,FLOAT,1.6,46007892143,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,CTRL,0.6,17349119049,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,SIMD,0.07,2060153297,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,CALL,0.02,522542362,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),8,주 결과,128,32,2870598378846,OTHER,0.0,83728820,17.36,12.307,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,LOCAL,34.29,95852241217,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,INT,30.23,84503854865,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,SIMD,24.15,67512833385,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,MEM,4.9,13706273130,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,CTRL,4.52,12646954470,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,FLOAT,1.57,4388694755,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,CALL,0.31,873667364,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),8,주 결과,256,64,279571778414,OTHER,0.03,87259228,425.387,240.725,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,LOCAL,41.35,348074567157,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,SIMD,26.01,218937416685,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,INT,24.43,205688703082,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,MEM,5.12,43089640866,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,CTRL,1.83,15396458234,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,FLOAT,1.21,10176733126,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,CALL,0.04,358937487,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,Q4_K(pure),1,대조군(동기화 비용 분리),128,32,841799393763,OTHER,0.01,76937126,6.66,4.65,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,INT,44.52,1273800401385,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,LOCAL,28.61,818633092313,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,MEM,24.63,704627355112,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,FLOAT,1.61,45964175797,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,CTRL,0.54,15396444899,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,SIMD,0.07,2039895693,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,CALL,0.01,358937673,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,IQ4_XS(pure),1,대조군(동기화 비용 분리),128,32,2860897240681,OTHER,0.0,76937809,2.36,1.69,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,LOCAL,32.94,79182418781,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,INT,30.57,73498852442,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,SIMD,27.14,65245145869,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,MEM,4.44,10667969361,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,CTRL,3.21,7726735199,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,FLOAT,1.54,3703100834,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,CALL,0.14,332610321,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+smollm2-135m,Q4_K_M(배포판),1,대조군(동기화 비용 분리),256,64,240418144850,OTHER,0.03,61312043,72.7,57.8,계측 실측 (wasm-opt --log-execution)
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,LOCAL,37.21,764083072094,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,SIMD,27.80,570951837881,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,INT,20.78,426635138868,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,MEM,12.40,254644589480,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,CTRL,1.32,27139718179,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,FLOAT,0.46,9488129310,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,CALL,0.03,522559144,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",8,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2053548778221,OTHER,0.00,83733265,23.111,15.421,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,LOCAL,37.20,759744420047,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,SIMD,27.96,570931580277,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,INT,20.72,423187787358,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,MEM,12.43,253871101151,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,CTRL,1.21,24639176844,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,FLOAT,0.46,9444412909,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,CALL,0.02,373333737,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"
+llama3.2-1b,"Q4_K(pure, SIMD 커널 제외)",1,"대조군(SIMD 커널 제외, 동일 양자화)",128,32,2042273963712,OTHER,0.00,82151389,2.19,1.63,"계측 실측 (wasm-opt --log-execution), build-wasm-generic-bench"

@@ -1,0 +1,182 @@
+# 주장: 하드웨어 읽기 대역폭 76.5 GB/s (8스레드, tools/membw.c). decode 의 유효 대역폭은 native-pool 이 한계의 66~94%,
+#       wasm 은 8~54 GB/s 로 한계에 못 미친다 (=> wasm decode 는 연산 병목).
+# 위치: RESULTS.md 1절 "전력 제한과 측정 상태" 끝 (109행, "2절 대역폭 검증 66~94%"), 3-2절 해석 1 (191행, "8~54 GB/s ... (1절)")
+#       주의: 두 곳 모두 "2절", "1절" 을 출처로 가리키지만 그 절들에는 대역폭 표가 없다. 출처는 이 파일이다.
+# 출처: 측정 당시 터미널 출력 (2026-09-24). 첫 출력의 측정 소스는 저장소의 tools/membw.c 와 같다 (diff 확인).
+#       유효 대역폭 = 모델 파일 크기(MiB) x 1.048576 x decode tok/s / 1000 (토큰마다 가중치를 한 번 다 읽는다고 가정).
+#       data/model_bench.csv 로 지금 다시 계산해도 native-pool 66~94%, wasm 8.1~53.8 GB/s 가 나온다.
+# 확인: 76.5 일치. native-pool 50.8~71.7 GB/s = 66~94% (가장 작은 SmolLM2 가 66%, Q8_0 이 94%) 일치.
+#       wasm 8.1~53.8 GB/s ("8~54") 일치. 둘째·셋째 출력의 native 값은 당시 기준이던 native-omp 라 다르다 (넷째 출력이 native-pool).
+
+---- 세션 0100ebd6, 2026-09-24T02:58:27 UTC ----
+$ cd /tmp && cat > /tmp/bw.c <<'EOF'
+// 메모리 읽기 대역폭 측정 (STREAM read 유사)
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <omp.h>
+int main(int argc,char**argv){
+  size_t N = 1024ull*1024*1024/8;      // 1 GiB of doubles
+  double *a = aligned_alloc(64, N*8);
+  #pragma omp parallel for
+  for (size_t i=0;i<N;i++) a[i]=1.0;
+  double best=0;
+  for (int it=0; it<5; it++){
+    struct timespec t0,t1; clock_gettime(CLOCK_MONOTONIC,&t0);
+    double s=0;
+    #pragma omp parallel for reduction(+:s)
+    for (size_t i=0;i<N;i++) s+=a[i];
+    clock_gettime(CLOCK_MONOTONIC,&t1);
+    double dt=(t1.tv_sec-t0.tv_sec)+(t1.tv_nsec-t0.tv_nsec)/1e9;
+    double gbs = (N*8.0)/dt/1e9;
+    if (gbs>best) best=gbs;
+    if (s<0) printf("%f",s);
+  }
+  printf("읽기 대역폭 (8스레드): %.1f GB/s\n", best);
+  return 0;
+}
+EOF
+gcc -O3 -march=native -fopenmp /tmp/bw.c -o /tmp/bw && OMP_NUM_THREADS=8 taskset -c 0,2,4,6,8,10,12,14 /tmp/bw
+
+읽기 대역폭 (8스레드): 76.5 GB/s
+
+---- 세션 0100ebd6, 2026-09-24T02:58:44 UTC ----
+$ cd ~/wasm-share && python3 - <<'PY'
+import csv, collections
+BW = 76.5   # GB/s 실측 (8스레드 읽기)
+L3 = 33     # MiB
+rows=list(csv.DictReader(open('data/model_bench.csv')))
+d=collections.defaultdict(dict)
+sz={}
+for r in rows:
+    d[(r['model'],r['quant'],r['test'])][r['build']]=float(r['tok_per_sec'])
+    sz[(r['model'],r['quant'])]=float(r['model_size_mb'])
+print("### decode 는 토큰마다 모델 전체를 읽는다 -> 유효 대역폭 산출 ###")
+print(f"측정된 하드웨어 읽기 대역폭: {BW} GB/s   (L3 캐시 {L3} MiB)\n")
+print(f"{'모델/양자화':<26}{'크기MB':>8}{'nat t/s':>9}{'유효GB/s':>10}{'대역폭대비':>10}")
+print("-"*66)
+for (m,q,t),v in sorted(d.items()):
+    if t!='tg' or 'native-omp' not in v: continue
+    s=sz[(m,q)]
+    gbs = s*1.048576e6*v['native-omp']/1e9
+    tag = "  <- L3에 일부 적재" if s < L3*3 else ""
+    print(f"{(m+' '+q)[:25]:<26}{s:>8.0f}{v['native-omp']:>9.1f}{gbs:>10.1f}{100*gbs/BW:>9.0f}%{tag}")
+PY
+
+### decode 는 토큰마다 모델 전체를 읽는다 -> 유효 대역폭 산출 ###
+측정된 하드웨어 읽기 대역폭: 76.5 GB/s   (L3 캐시 33 MiB)
+
+모델/양자화                        크기MB  nat t/s    유효GB/s     대역폭대비
+------------------------------------------------------------------
+llama3.2-1b IQ4_NL             663     81.2      56.4       74%
+llama3.2-1b IQ4_XS             626     77.8      51.1       67%
+llama3.2-1b Q4_0               663     80.9      56.2       74%
+llama3.2-1b Q4_1               737     71.2      55.0       72%
+llama3.2-1b Q4_K               663     78.0      54.2       71%
+llama3.2-1b Q4_K_M(배포판)        763     68.2      54.6       71%
+llama3.2-1b Q5_0               810     62.8      53.4       70%
+llama3.2-1b Q5_K               810     64.7      55.0       72%
+llama3.2-1b Q6_K               967     55.5      56.2       74%
+llama3.2-1b Q8_0              1252     52.2      68.5       90%
+qwen2.5-0.5b Q4_K_M(배포판)       374    118.7      46.5       61%
+smollm2-135m Q4_K_M(배포판)        99    257.9      26.7       35%  <- L3에 일부 적재
+tinyllama-1.1b Q4_K_M(배포판      636     80.8      53.9       70%
+
+---- 세션 0100ebd6, 2026-09-24T02:59:12 UTC ----
+$ cd ~/wasm-share && python3 - <<'PY'
+import csv, collections, statistics
+BW=76.5
+rows=list(csv.DictReader(open('data/model_bench.csv')))
+d=collections.defaultdict(dict); sz={}
+for r in rows:
+    d[(r['model'],r['quant'],r['test'])][r['build']]=float(r['tok_per_sec'])
+    sz[(r['model'],r['quant'])]=float(r['model_size_mb'])
+print("### llama3.2-1b 양자화 9종 (크기가 제각각) ###\n")
+print(f"{'양자화':<10}{'커널':>5}{'크기MB':>8}{'nat GB/s':>10}{'wasm GB/s':>11}")
+print("-"*46)
+HAS={'Q4_0','Q4_1','Q5_0','Q5_K','Q6_K','Q8_0','Q4_K'}
+nv=[];wv=[]
+for (m,q,t),v in sorted(d.items()):
+    if m!='llama3.2-1b' or t!='tg' or '배포판' in q: continue
+    s=sz[(m,q)]
+    n=s*1.048576e6*v['native-omp']/1e9; w=s*1.048576e6*v['wasm']/1e9
+    nv.append(n); wv.append(w)
+    print(f"{q:<10}{'O' if q in HAS else 'X':>5}{s:>8.0f}{n:>10.1f}{w:>11.1f}")
+print(f"\nnative : 평균 {statistics.mean(nv):.1f} GB/s, 표준편차 {statistics.pstdev(nv):.1f}  (변동 {100*statistics.pstdev(nv)/statistics.mean(nv):.0f}%)")
+print(f"wasm   : 평균 {statistics.mean(wv):.1f} GB/s, 표준편차 {statistics.pstdev(wv):.1f}  (변동 {100*statistics.pstdev(wv)/statistics.mean(wv):.0f}%)")
+print(f"\n해석:")
+print(f"  native 는 양자화가 달라도 유효 대역폭이 {min(nv):.0f}~{max(nv):.0f} GB/s 로 일정")
+print(f"    -> 메모리 대역폭({BW})에 묶여 있다는 뜻. 물리 한계를 넘지 않는다.")
+print(f"  wasm 은 {min(wv):.0f}~{max(wv):.0f} GB/s 로 제각각이고 한계의 {100*max(wv)/BW:.0f}% 이하")
+print(f"    -> 메모리가 아니라 연산이 병목. 커널 품질에 따라 값이 흩어진다.")
+PY
+
+### llama3.2-1b 양자화 9종 (크기가 제각각) ###
+
+양자화          커널    크기MB  nat GB/s  wasm GB/s
+----------------------------------------------
+IQ4_NL        X     663      56.4        8.2
+IQ4_XS        X     626      51.1        8.1
+Q4_0          O     663      56.2       30.4
+Q4_1          O     737      55.0       34.0
+Q4_K          O     663      54.2       29.4
+Q5_0          O     810      53.4       32.1
+Q5_K          O     810      55.0       25.3
+Q6_K          O     967      56.2       26.2
+Q8_0          O    1252      68.5       53.8
+
+native : 평균 56.2 GB/s, 표준편차 4.6  (변동 8%)
+wasm   : 평균 27.5 GB/s, 표준편차 13.0  (변동 47%)
+
+해석:
+  native 는 양자화가 달라도 유효 대역폭이 51~69 GB/s 로 일정
+    -> 메모리 대역폭(76.5)에 묶여 있다는 뜻. 물리 한계를 넘지 않는다.
+  wasm 은 8~54 GB/s 로 제각각이고 한계의 70% 이하
+    -> 메모리가 아니라 연산이 병목. 커널 품질에 따라 값이 흩어진다.
+
+---- 세션 0100ebd6, 2026-09-24T03:44:00 UTC ----
+$ cd ~/wasm-share && python3 - <<'PY'
+import csv, collections, statistics
+BW=76.5
+rows=list(csv.DictReader(open('data/model_bench.csv')))
+d=collections.defaultdict(dict); sz={}
+for r in rows:
+    d[(r['model'],r['quant'],r['test'])][r['build']]=float(r['tok_per_sec'])
+    sz[(r['model'],r['quant'])]=float(r['model_size_mb'])
+print("### 메모리 대역폭 검증 재계산 — 기준선 native-pool ###")
+print(f"하드웨어 실측 읽기 대역폭 {BW} GB/s\n")
+print(f"{'모델/양자화':<26}{'크기MB':>8}{'pool GB/s':>11}{'한계대비':>9}   {'(이전 omp 기준)':>16}")
+print("-"*74)
+vals=[]
+for (m,q,t),v in sorted(d.items()):
+    if t!='tg' or 'native-pool' not in v: continue
+    s=sz[(m,q)]
+    p=s*1.048576e6*v['native-pool']/1e9
+    o=s*1.048576e6*v['native-omp']/1e9
+    vals.append(p)
+    print(f"{(m+' '+q)[:25]:<26}{s:>8.0f}{p:>11.1f}{100*p/BW:>8.0f}%   {o:>9.1f} ({100*o/BW:.0f}%)")
+print(f"\nnative-pool: 평균 {statistics.mean(vals):.1f} GB/s, 범위 {min(vals):.1f}~{max(vals):.1f}, 변동 {100*statistics.pstdev(vals)/statistics.mean(vals):.0f}%")
+PY
+
+### 메모리 대역폭 검증 재계산 — 기준선 native-pool ###
+하드웨어 실측 읽기 대역폭 76.5 GB/s
+
+모델/양자화                        크기MB  pool GB/s     한계대비        (이전 omp 기준)
+--------------------------------------------------------------------------
+llama3.2-1b IQ4_NL             663       61.4      80%        56.4 (74%)
+llama3.2-1b IQ4_XS             626       55.6      73%        51.1 (67%)
+llama3.2-1b Q4_0               663       61.0      80%        56.2 (74%)
+llama3.2-1b Q4_1               737       59.2      77%        55.0 (72%)
+llama3.2-1b Q4_K               663       59.9      78%        54.2 (71%)
+llama3.2-1b Q4_K_M(배포판)        763       59.6      78%        54.6 (71%)
+llama3.2-1b Q5_0               810       57.3      75%        53.4 (70%)
+llama3.2-1b Q5_K               810       59.1      77%        55.0 (72%)
+llama3.2-1b Q6_K               967       59.0      77%        56.2 (74%)
+llama3.2-1b Q8_0              1252       71.7      94%        68.5 (90%)
+qwen2.5-0.5b Q4_K_M(배포판)       374       58.7      77%        46.5 (61%)
+smollm2-135m Q4_K_M(배포판)        99       50.8      66%        26.7 (35%)
+tinyllama-1.1b Q4_K_M(배포판      636       62.1      81%        53.9 (70%)
+
+native-pool: 평균 59.6 GB/s, 범위 50.8~71.7, 변동 7%
+

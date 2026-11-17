@@ -1,0 +1,69 @@
+# 주장: omp 기본 설정은 prefill 이 실행 간 최대 21% 흔들린다. Q4_K pp 434.6 -> 524.8 -> 460.8, 실행 내 cv 14.6%. native-pool 은 0.1%.
+# 위치: RESULTS.md 1절 끝 ("최대 21% 흔들려"), 5절 해석 4 (281행)
+# 출처: 측정 당시 터미널 출력. 재실행 원본(/tmp/repro/*.csv)은 남기지 않음. 1차(기록) 값은 data/raw/model-bench/ 에 있다.
+#       Llama-3.2-1B --pure Q4_K / Q4_0, pp512, 8스레드, reps 10.
+# 확인: 434.6 / 524.8 / 460.8, 3차 cv 14.6%, native-pool Q4_K 3차 cv 0.1% 일치. 최대 차이 +20.8% (=> "최대 21%").
+
+---- 세션 0100ebd6, 2026-09-24T03:02:40 UTC ----
+$ cd ~ && python3 - <<'PY'
+import csv, glob, os
+print("### 재현성: 같은 조건 독립 재실행 ###\n")
+print(f"{'대상':<34}{'test':>4}{'재측정':>10}{'재현':>10}{'차이':>8}{'cv':>7}")
+print("-"*76)
+pairs=[('native-omp','Q4_K'),('native-omp','Q4_0'),('wasm','Q4_K')]
+for lbl,q in pairs:
+    f=f"/tmp/repro/{lbl}-pure-llama1b-{q}.csv"
+    ref=f"~/wasm-study/results/model-bench/{lbl}-pure1b-{q}-t8.csv"
+    if not os.path.exists(f) or not os.path.exists(ref): print("없음",f); continue
+    R={}
+    for r in csv.DictReader(open(ref)): R['pp' if int(r['n_prompt'])>0 else 'tg']=float(r['avg_ts'])
+    for r in csv.DictReader(open(f)):
+        t='pp' if int(r['n_prompt'])>0 else 'tg'
+        a=float(r['avg_ts']); s=float(r['stddev_ts']); o=R[t]
+        print(f"{lbl+' '+q:<34}{t:>4}{o:>10.2f}{a:>10.2f}{100*(a-o)/o:>7.1f}%{100*s/a:>6.1f}%")
+PY
+
+### 재현성: 같은 조건 독립 재실행 ###
+
+대상                                test       재측정        재현      차이     cv
+----------------------------------------------------------------------------
+native-omp Q4_K                     pp    434.59    524.83   20.8%  16.0%
+native-omp Q4_K                     tg     77.97     77.05   -1.2%   0.2%
+native-omp Q4_0                     pp    548.67    486.82  -11.3%   0.2%
+native-omp Q4_0                     tg     80.86     80.68   -0.2%   1.1%
+wasm Q4_K                           pp     68.28     67.38   -1.3%   0.2%
+wasm Q4_K                           tg     42.35     41.91   -1.0%   0.1%
+
+---- 세션 0100ebd6, 2026-09-24T03:03:54 UTC ----
+$ cd ~ && M=~/wasm-study/models && C=0,2,4,6,8,10,12,14 && for q in Q4_K Q4_0; do for b in native-omp:build-cpu native-pool:build-cpu-pool; do IFS=: read lbl d <<< "$b"; taskset -c $C ~/llama.cpp/$d/bin/llama-bench -m $M/pure-llama1b-$q.gguf -p 512 -n 0 -t 8 -r 10 -lm none -o csv 2>/dev/null > /tmp/repro/x-$lbl-$q.csv; done; done; python3 - <<'PY'
+import csv, os
+print("### prefill 안정성: OpenMP vs 자체 스레드풀 (3회차 독립 실행) ###\n")
+print(f"{'빌드':<13}{'양자화':<7}{'1차(기록)':>11}{'2차':>10}{'3차':>10}{'3차 cv':>9}")
+print("-"*62)
+ref={}
+for q in ('Q4_K','Q4_0'):
+    for lbl in ('native-omp','native-pool'):
+        f=f"~/wasm-study/results/model-bench/{lbl}-pure1b-{q}-t8.csv"
+        for r in csv.DictReader(open(f)):
+            if int(r['n_prompt'])>0: ref[(lbl,q)]=float(r['avg_ts'])
+prev={('native-omp','Q4_K'):524.83, ('native-omp','Q4_0'):486.82}
+for q in ('Q4_K','Q4_0'):
+    for lbl in ('native-omp','native-pool'):
+        f=f"/tmp/repro/x-{lbl}-{q}.csv"
+        if not os.path.exists(f): continue
+        for r in csv.DictReader(open(f)):
+            if int(r['n_prompt'])==0: continue
+            a=float(r['avg_ts']); s=float(r['stddev_ts'])
+            p=prev.get((lbl,q))
+            print(f"{lbl:<13}{q:<7}{ref[(lbl,q)]:>11.1f}{(p if p else 0):>10.1f}{a:>10.1f}{100*s/a:>8.1f}%")
+PY
+
+### prefill 안정성: OpenMP vs 자체 스레드풀 (3회차 독립 실행) ###
+
+빌드           양자화         1차(기록)        2차        3차    3차 cv
+--------------------------------------------------------------
+native-omp   Q4_K         434.6     524.8     460.8    14.6%
+native-pool  Q4_K         438.7       0.0     426.2     0.1%
+native-omp   Q4_0         548.7     486.8     487.9     0.6%
+native-pool  Q4_0         493.3       0.0     490.3     0.2%
+

@@ -1,0 +1,24 @@
+pp=512 tg=128 reps=10 threads=8 cpus=0,2,4,6,8,10,12,14 lm=none extra=
+launcher=
+bin_sha256=1fa4d8d39b3448d78895227e9f4208b357cba4559ac1ce6d972b64d43ff3ac63 llama-bench
+lib_sha256=1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11 libstdc++.so.6
+lib_sha256=3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf libc.so.6
+lib_sha256=6866ed711dab8927e1bf82bf1cd30e828bdfc34f3cc1e83b1c9eb01ce6c37d9a libcrypto.so.3
+lib_sha256=7611bd4f38fa81a492d79d11e3c8385f155118fe1fd952955f4b61113817c0f2 libllama.so.0
+lib_sha256=7a354920786089753789a62db655cc35b7ec48a0515ee68fa9d816cb34c62c43 libllama-bench-impl.so
+lib_sha256=7b515d417e9b48a24b1a238a53c060eb82afde1a3cab0da429f9fb4610ae22f1 libggml-base.so.0
+lib_sha256=9fd123d843a1b9993fcad53d5162209b01f142dd9a500f0c7c80cf8985806964 libggml.so.0
+lib_sha256=a40e7b67489bbd257e432c700ff8f6a1ad796425b5eccecdc2930127fdd86624 libssl.so.3
+lib_sha256=a48e759a2ecc3024c46b6177794aa0f3140ef718df8b6a4820d6729b9ff9ded7 libggml-cpu.so.0
+lib_sha256=d532363d3d42ea304f14ed5b819c70be299ccff916de13bd5b4dc6a8851bf189 libllama-common.so.0
+lib_sha256=d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb libgcc_s.so.1
+lib_sha256=fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0 libm.so.6
+model_sha256=9fecc3b3cd76bba89d504f29b616eedf7da85b96540e490ca5824d3f7d2776a0 tinyllama-1.1b-Q4_K_M.gguf
+cpu_model=Intel(R) Core(TM) i7-14700F
+kernel=7.0.0-28-generic
+smt=off
+governor=powersave
+epp=balance_performance
+pstate=active no_turbo=0
+rapl_pl1_uw=65000000 rapl_pl2_uw=219000000
+env: 

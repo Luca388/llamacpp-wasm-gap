@@ -1,0 +1,27 @@
+check,config,test,chrome,node,chrome_over_node,chrome_cv_pct,n_samples
+simd_gain,Q4_K on/off,pp,2.869,2.954,0.971,0.33,20
+wasm32_gain_pct,Q4_K,pp,9.015,10.2,0.884,0.21,20
+wasm32_gain_pct,IQ4_XS,pp,49.922,51.9,0.962,0.25,20
+gap_vs_native,Q4_K,pp,6.527,6.426,1.016,0.33,20
+gap_vs_native,IQ4_XS,pp,38.621,38.02,1.016,0.09,20
+simd_gain,Q4_K on/off,tg,2.544,2.746,0.926,1.4,20
+wasm32_gain_pct,Q4_K,tg,7.008,7.2,0.973,0.36,20
+wasm32_gain_pct,IQ4_XS,tg,42.162,43.1,0.978,0.13,20
+gap_vs_native,Q4_K,tg,2.071,2.035,1.018,1.4,20
+gap_vs_native,IQ4_XS,tg,7.006,6.876,1.019,0.33,20
+thread_gap,Qwen t=1,pp,4.928,4.725,1.043,0.24,10
+thread_eff_pct,Qwen t=1,pp,100.0,100.0,1.0,0.24,10
+thread_gap,Qwen t=1,tg,2.115,2.339,0.904,0.05,10
+thread_eff_pct,Qwen t=1,tg,100.0,100.0,1.0,0.05,10
+thread_gap,Qwen t=2,pp,4.99,4.714,1.059,0.27,10
+thread_eff_pct,Qwen t=2,pp,98.107,99.574,0.985,0.27,10
+thread_gap,Qwen t=2,tg,2.257,2.268,0.995,0.11,10
+thread_eff_pct,Qwen t=2,tg,87.048,95.787,0.909,0.11,10
+thread_gap,Qwen t=4,pp,4.899,4.528,1.082,1.93,10
+thread_eff_pct,Qwen t=4,pp,91.329,94.731,0.964,1.93,10
+thread_gap,Qwen t=4,tg,2.246,2.083,1.078,0.45,10
+thread_eff_pct,Qwen t=4,tg,74.219,88.475,0.839,0.45,10
+thread_gap,Qwen t=8,pp,4.61,4.256,1.083,0.16,10
+thread_eff_pct,Qwen t=8,pp,74.282,77.161,0.963,0.16,10
+thread_gap,Qwen t=8,tg,1.932,1.802,1.072,1.03,10
+thread_eff_pct,Qwen t=8,tg,58.439,69.269,0.844,1.03,10

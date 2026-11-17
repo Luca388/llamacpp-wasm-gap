@@ -1,0 +1,75 @@
+file,tensor_type,n_tensors,n_params_m,share_pct,row_lengths,all_div_256
+llama3.2-1b-Q4_K_M.gguf,Q4_K,96,830.47,67.2,2048 8192,yes
+llama3.2-1b-Q4_K_M.gguf,Q6_K,17,405.27,32.79,2048 8192,yes
+llama3.2-1b-Q4_K_M.gguf,F32,34,0.07,0.01,32 2048,no
+llama3.2-1b-f16.gguf,F16,113,1235.75,99.99,2048 8192,yes
+llama3.2-1b-f16.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-IQ4_NL.gguf,IQ4_NL,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-IQ4_NL.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-IQ4_XS.gguf,IQ4_XS,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-IQ4_XS.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q4_0.gguf,Q4_0,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q4_0.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q4_1.gguf,Q4_1,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q4_1.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q4_K.gguf,Q4_K,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q4_K.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q5_0.gguf,Q5_0,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q5_0.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q5_K.gguf,Q5_K,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q5_K.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q6_K.gguf,Q6_K,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q6_K.gguf,F32,34,0.07,0.01,32 2048,no
+pure-llama1b-Q8_0.gguf,Q8_0,113,1235.75,99.99,2048 8192,yes
+pure-llama1b-Q8_0.gguf,F32,34,0.07,0.01,32 2048,no
+pure-qwen0.5b-IQ4_NL.gguf,IQ4_NL,169,493.96,99.99,896 4864,no
+pure-qwen0.5b-IQ4_NL.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-IQ4_XS.gguf,IQ4_NL,145,389.37,78.81,896,no
+pure-qwen0.5b-IQ4_XS.gguf,IQ4_XS,24,104.6,21.17,4864,yes
+pure-qwen0.5b-IQ4_XS.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q4_0.gguf,Q4_0,169,493.96,99.99,896 4864,no
+pure-qwen0.5b-Q4_0.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q4_1.gguf,Q4_1,169,493.96,99.99,896 4864,no
+pure-qwen0.5b-Q4_1.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q4_K.gguf,Q5_0,145,389.37,78.81,896,no
+pure-qwen0.5b-Q4_K.gguf,Q4_K,24,104.6,21.17,4864,yes
+pure-qwen0.5b-Q4_K.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q5_0.gguf,Q5_0,169,493.96,99.99,896 4864,no
+pure-qwen0.5b-Q5_0.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q5_K.gguf,Q5_1,145,389.37,78.81,896,no
+pure-qwen0.5b-Q5_K.gguf,Q5_K,24,104.6,21.17,4864,yes
+pure-qwen0.5b-Q5_K.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q6_K.gguf,Q8_0,145,389.37,78.81,896,no
+pure-qwen0.5b-Q6_K.gguf,Q6_K,24,104.6,21.17,4864,yes
+pure-qwen0.5b-Q6_K.gguf,F32,121,0.07,0.01,128 896,no
+pure-qwen0.5b-Q8_0.gguf,Q8_0,169,493.96,99.99,896 4864,no
+pure-qwen0.5b-Q8_0.gguf,F32,121,0.07,0.01,128 896,no
+qwen2.5-0.5b-IQ4_XS.gguf,IQ4_NL,120,250.48,50.7,896,no
+qwen2.5-0.5b-IQ4_XS.gguf,Q8_0,1,136.13,27.56,896,no
+qwen2.5-0.5b-IQ4_XS.gguf,IQ4_XS,24,104.6,21.17,4864,yes
+qwen2.5-0.5b-IQ4_XS.gguf,Q5_1,24,2.75,0.56,896,no
+qwen2.5-0.5b-IQ4_XS.gguf,F32,121,0.07,0.01,128 896,no
+qwen2.5-0.5b-Q4_0.gguf,Q4_0,165,344.75,69.78,896 4864,no
+qwen2.5-0.5b-Q4_0.gguf,Q8_0,1,136.13,27.56,896,no
+qwen2.5-0.5b-Q4_0.gguf,Q4_1,3,13.07,2.65,4864,yes
+qwen2.5-0.5b-Q4_0.gguf,F32,121,0.07,0.01,128 896,no
+qwen2.5-0.5b-Q4_K_M.gguf,Q5_0,132,251.85,50.98,896,no
+qwen2.5-0.5b-Q4_K_M.gguf,Q8_0,13,137.51,27.83,896,no
+qwen2.5-0.5b-Q4_K_M.gguf,Q6_K,12,52.3,10.59,4864,yes
+qwen2.5-0.5b-Q4_K_M.gguf,Q4_K,12,52.3,10.59,4864,yes
+qwen2.5-0.5b-Q4_K_M.gguf,F32,121,0.07,0.01,128 896,no
+qwen2.5-0.5b-Q6_K.gguf,Q8_0,145,389.37,78.81,896,no
+qwen2.5-0.5b-Q6_K.gguf,Q6_K,24,104.6,21.17,4864,yes
+qwen2.5-0.5b-Q6_K.gguf,F32,121,0.07,0.01,128 896,no
+qwen2.5-0.5b-Q8_0.gguf,Q8_0,169,493.96,99.99,896 4864,no
+qwen2.5-0.5b-Q8_0.gguf,F32,121,0.07,0.01,128 896,no
+qwen2.5-0.5b-f16.gguf,F16,169,493.96,99.99,896 4864,no
+qwen2.5-0.5b-f16.gguf,F32,121,0.07,0.01,128 896,no
+smollm2-135m-Q4_K_M.gguf,Q5_0,166,78.08,58.04,576,no
+smollm2-135m-Q4_K_M.gguf,Q8_0,15,29.86,22.2,576,no
+smollm2-135m-Q4_K_M.gguf,Q4_K,16,14.16,10.52,1536,yes
+smollm2-135m-Q4_K_M.gguf,Q6_K,14,12.39,9.21,1536,yes
+smollm2-135m-Q4_K_M.gguf,F32,61,0.04,0.03,576,no
+tinyllama-1.1b-Q4_K_M.gguf,Q4_K,135,913.83,83.07,2048 5632,yes
+tinyllama-1.1b-Q4_K_M.gguf,Q6_K,21,186.12,16.92,2048 5632,yes
+tinyllama-1.1b-Q4_K_M.gguf,F32,45,0.09,0.01,2048,yes

@@ -1,0 +1,21 @@
+date: 2026-09-24T22:17:37+0900
+reps=3 (+1 warmup) ngen=64 prefill_reps=5 threads=8 cpus=0,2,4,6,8,10,12,14 order=rep>model>build
+builds: ['native-pool-nommap', 'wasm', 'wasm-eager-turbofan', 'wasm-liftoff-only']
+llama.cpp: 4cbe8b070
+node: v24.19.0
+bin_sha256=8deffc792773617d8c7cf1544367e3344c2519c30037d82bd587a034d4e48c65 e2e-native
+bin_sha256=91c71f86513a607cf4ca1cf8c7ba20c8aa92a44cedbf33ed928886d389805951 e2e.js
+bin_sha256=660871970c4cc0856643bfaac4e1b4be689f4337cf7d04ec1e7d8751f30539b6 e2e.wasm
+prompt_sha256=816fd1349b0886c7185cb51277a7c4326ce8827b4a048cd39086099dee6e7f64 prompt.txt
+model_sha256=2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d smollm2-135m-Q4_K_M.gguf
+model_sha256=6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653 qwen2.5-0.5b-Q4_K_M.gguf
+model_sha256=9fecc3b3cd76bba89d504f29b616eedf7da85b96540e490ca5824d3f7d2776a0 tinyllama-1.1b-Q4_K_M.gguf
+model_sha256=6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 llama3.2-1b-Q4_K_M.gguf
+cpu_model=Intel(R) Core(TM) i7-14700F
+kernel=7.0.0-28-generic
+smt=off
+governor=powersave
+epp=balance_performance
+pstate=active no_turbo=0
+rapl_pl1_uw=65000000 rapl_pl2_uw=219000000
+env: 

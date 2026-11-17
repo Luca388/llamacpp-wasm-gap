@@ -1,0 +1,29 @@
+# 주장: 첫 prefill 이 느린 것은 백그라운드 컴파일 스레드의 코어 부족 때문이 아니다.
+#       CPU 를 28개 전부 허용해도 빨라지지 않았다 (SmolLM2, 93~110 vs 108~116 tok/s, 예비 시험, SMT 켬).
+# 위치: RESULTS.md 8-2 (604행)
+# 출처: 측정 당시 터미널 출력 (2026-09-24). 각 구성 2회, 새 프로세스의 첫 prefill tok/s (e2e.js, SmolLM2-135M, 프롬프트 467 토큰).
+# 확인: 8코어 116.3 / 107.5 (=> 108~116), 28코어 109.7 / 92.6 (=> 93~110) 일치. nproc 28 = SMT 켠 상태.
+#       같은 출력에서 6스레드로 줄이면 첫 prefill 이 145~150 으로 올라간다 (RESULTS 에는 28코어 결과만 근거로 씀).
+
+---- 세션 0100ebd6, 2026-09-24T12:50:00 UTC ----
+$ cd ~/wasm-inference-bench/llamacpp/e2e && M=~/wasm-study/models; B=~/wasm-study/e2e-bin; NODE=~/emsdk/node/24.19.0_64bit/bin/node; nproc
+for cfg in "0,2,4,6,8,10,12,14|8|" "0,2,4,6,8,10,12,14|6|" "0-27|8|" "0,2,4,6,8,10,12,14|8|--no-liftoff --no-wasm-lazy-compilation" "0,2,4,6,8,10,12,14|6|--no-liftoff --no-wasm-lazy-compilation"; do
+ IFS='|' read cpus t flags <<< "$cfg"
+ python3 - "$cpus" "$t" "$flags" <<EOF
+import subprocess,time,json,sys,statistics as st
+cpus,t,fl=sys.argv[1],sys.argv[2],sys.argv[3].split()
+res=[]
+for i in range(2):
+  p=subprocess.run(['taskset','-c',cpus,'$NODE',*fl,'$B/e2e.js','-m','$M/smollm2-135m-Q4_K_M.gguf','-f','prompt.txt','-n','128','-t',t],capture_output=True,text=True)
+  r=json.loads(p.stdout.splitlines()[-1]); res.append(r['n_prompt']/r['t_prefill_ms']*1000)
+print(f"cpus={cpus:22s} t={t} {sys.argv[3] or 'default':40s} prefill {res[0]:6.1f} {res[1]:6.1f} t/s")
+EOF
+done
+
+28
+cpus=0,2,4,6,8,10,12,14     t=8 default                                  prefill  116.3  107.5 t/s
+cpus=0,2,4,6,8,10,12,14     t=6 default                                  prefill  145.3  149.5 t/s
+cpus=0-27                   t=8 default                                  prefill  109.7   92.6 t/s
+cpus=0,2,4,6,8,10,12,14     t=8 --no-liftoff --no-wasm-lazy-compilation  prefill  421.8  420.1 t/s
+cpus=0,2,4,6,8,10,12,14     t=6 --no-liftoff --no-wasm-lazy-compilation  prefill  353.9  352.4 t/s
+

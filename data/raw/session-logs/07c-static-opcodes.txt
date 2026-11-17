@@ -1,0 +1,75 @@
+# 주장: 정적 명령어 수는 wasm64 가 3.1% 많을 뿐이고, 대부분 같은 연산이 i32 에서 i64 로 바뀐 것이다.
+# 위치: RESULTS.md 9-1 (750행)
+# 확인: 아래 재생성 결과와 원래 출력(맨 아래, 2026-09-25)이 같다. wasm64 바이너리 해시는 측정 때 .meta 의 bin_sha256(4b481224…)과 같다.
+# 재생성: 2026-10-01T03:30:11Z UTC, binaryen wasm-dis version 132 (version_132-49-gd03c25ea4), 07c-static-opcodes.py
+#   build-wasm-bench/bin/llama-bench.wasm sha256 4b481224f2219c9f…
+#   build-wasm32-bench/bin/llama-bench.wasm sha256 01e3015dfd7a3af7…
+
+total instrs  wasm64 1245548  wasm32 1208105  +3.1%
+opcode                   wasm64   wasm32     diff
+i64.const                128616    15444  +113172
+i32.const                 53473   153816  -100343
+i64.load                  73619    10846   +62773
+i32.load                  14348    76242   -61894
+i64.add                   52381     4377   +48004
+i32.add                    2627    50235   -47608
+i64.store                 56576    14418   +42158
+i32.store                 17239    55046   -37807
+i64.ne                    15270     2960   +12310
+i32.sub                    2533    12403    -9870
+i64.sub                   11206     1544    +9662
+i64.shl                    8874      346    +8528
+i32.shl                    1282     9700    -8418
+i32.mul                    1010     8261    -7251
+local.get                395830   388872    +6958
+i64.mul                   11074     4213    +6861
+i32.ne                     2249     8190    -5941
+i64.eqz                    5576      400    +5176
+i32.eqz                    4123     8845    -4722
+i64.and                    3889      634    +3255
+load/store 194912 188559
+
+---- 원래 출력: 세션 0100ebd6, 2026-09-25T04:48:12 UTC ----
+$ S=<scratchpad>; taskset -c 16-19 python3 - <<EOF
+import re,collections
+res={}
+for b in ['build-wasm-bench','build-wasm32-bench']:
+    c=collections.Counter()
+    for line in open('$S/'+b+'.wat'):
+        m=re.match(r'\s*\(([a-z0-9_]+\.[a-z0-9_.]+|local\.[a-z]+|call|br_if|br|select|block|loop|if)\b',line)
+        if m: c[m.group(1)]+=1
+    res[b]=c
+a,b=res['build-wasm-bench'],res['build-wasm32-bench']
+tot_a,tot_b=sum(a.values()),sum(b.values())
+print('total instrs  wasm64',tot_a,' wasm32',tot_b, f'{100*(tot_a/tot_b-1):+.1f}%')
+keys=sorted(set(a)|set(b), key=lambda k: -(abs(a[k]-b[k])))
+for k in keys[:22]:
+    print(f'{k:22s} {a[k]:8d} {b[k]:8d} {a[k]-b[k]:+8d}')
+loads=lambda c: sum(v for k,v in c.items() if re.search(r'\.load|\.store',k))
+print('load/store', loads(a), loads(b))
+EOF
+
+total instrs  wasm64 1245548  wasm32 1208105 +3.1%
+i64.const                128616    15444  +113172
+i32.const                 53473   153816  -100343
+i64.load                  73619    10846   +62773
+i32.load                  14348    76242   -61894
+i64.add                   52381     4377   +48004
+i32.add                    2627    50235   -47608
+i64.store                 56576    14418   +42158
+i32.store                 17239    55046   -37807
+i64.ne                    15270     2960   +12310
+i32.sub                    2533    12403    -9870
+i64.sub                   11206     1544    +9662
+i64.shl                    8874      346    +8528
+i32.shl                    1282     9700    -8418
+i32.mul                    1010     8261    -7251
+local.get                395830   388872    +6958
+i64.mul                   11074     4213    +6861
+i32.ne                     2249     8190    -5941
+i64.eqz                    5576      400    +5176
+i32.eqz                    4123     8845    -4722
+i64.and                    3889      634    +3255
+i64.eq                     3910      686    +3224
+i32.wrap_i64               2068     5191    -3123
+load/store 194912 188559

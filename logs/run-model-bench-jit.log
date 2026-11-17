@@ -1,0 +1,75 @@
+##### 1/2 모델 성능 (reps=10, SMT off) #####
+설정: threads=8 reps=10 pp=512 tg=128 loadmode=none
+코어: 0,2,4,6,8,10,12,14
+
+=== native-omp ===
+-- 양자화 스윕 (llama3.2-1b, pure) --
+  OK    native-omp pure1b-Q4_0  (2행, 27초)
+  OK    native-omp pure1b-Q4_1  (2행, 47초)
+  OK    native-omp pure1b-Q5_0  (2행, 47초)
+  OK    native-omp pure1b-Q4_K  (2행, 30초)
+  OK    native-omp pure1b-Q5_K  (2행, 49초)
+  OK    native-omp pure1b-Q6_K  (2행, 47초)
+  OK    native-omp pure1b-Q8_0  (2행, 41초)
+  OK    native-omp pure1b-IQ4_NL  (2행, 28초)
+  OK    native-omp pure1b-IQ4_XS  (2행, 25초)
+-- 모델 크기 스윕 (Q4_K_M) --
+  OK    native-omp smollm2-135m  (2행, 9초)
+  OK    native-omp qwen2.5-0.5b  (2행, 20초)
+  OK    native-omp tinyllama-1.1b  (2행, 31초)
+  OK    native-omp llama3.2-1b  (2행, 34초)
+
+=== native-pool ===
+-- 양자화 스윕 (llama3.2-1b, pure) --
+  OK    native-pool pure1b-Q4_0  (2행, 26초)
+  OK    native-pool pure1b-Q4_1  (2행, 46초)
+  OK    native-pool pure1b-Q5_0  (2행, 44초)
+  OK    native-pool pure1b-Q4_K  (2행, 29초)
+  OK    native-pool pure1b-Q5_K  (2행, 47초)
+  OK    native-pool pure1b-Q6_K  (2행, 46초)
+  OK    native-pool pure1b-Q8_0  (2행, 40초)
+  OK    native-pool pure1b-IQ4_NL  (2행, 26초)
+  OK    native-pool pure1b-IQ4_XS  (2행, 24초)
+-- 모델 크기 스윕 (Q4_K_M) --
+  OK    native-pool smollm2-135m  (2행, 6초)
+  OK    native-pool qwen2.5-0.5b  (2행, 18초)
+  OK    native-pool tinyllama-1.1b  (2행, 29초)
+  OK    native-pool llama3.2-1b  (2행, 32초)
+
+=== wasm ===
+-- 양자화 스윕 (llama3.2-1b, pure) --
+  OK    wasm pure1b-Q4_0  (2행, 113초)
+  OK    wasm pure1b-Q4_1  (2행, 111초)
+  OK    wasm pure1b-Q5_0  (2행, 130초)
+  OK    wasm pure1b-Q4_K  (2행, 119초)
+  OK    wasm pure1b-Q5_K  (2행, 172초)
+  OK    wasm pure1b-Q6_K  (2행, 196초)
+  OK    wasm pure1b-Q8_0  (2행, 103초)
+  OK    wasm pure1b-IQ4_NL  (2행, 453초)
+  OK    wasm pure1b-IQ4_XS  (2행, 435초)
+-- 모델 크기 스윕 (Q4_K_M) --
+  OK    wasm smollm2-135m  (2행, 22초)
+  OK    wasm qwen2.5-0.5b  (2행, 59초)
+  OK    wasm tinyllama-1.1b  (2행, 129초)
+  OK    wasm llama3.2-1b  (2행, 132초)
+
+완료 -> ~/wasm-study/results/model-bench-v2
+
+##### 2/2 JIT (reps=10, SMT off) #####
+OK   smollm2-135m-Q4_K_M default (24초)
+OK   smollm2-135m-Q4_K_M liftoff-only (28초)
+OK   smollm2-135m-Q4_K_M no-liftoff (20초)
+OK   qwen2.5-0.5b-Q4_K_M default (58초)
+OK   qwen2.5-0.5b-Q4_K_M liftoff-only (74초)
+OK   qwen2.5-0.5b-Q4_K_M no-liftoff (56초)
+OK   tinyllama-1.1b-Q4_K_M default (129초)
+OK   tinyllama-1.1b-Q4_K_M liftoff-only (162초)
+OK   tinyllama-1.1b-Q4_K_M no-liftoff (122초)
+OK   llama3.2-1b-Q4_K_M default (133초)
+OK   llama3.2-1b-Q4_K_M liftoff-only (168초)
+OK   llama3.2-1b-Q4_K_M no-liftoff (129초)
+완료 -> ~/wasm-study/results/jit-v2
+
+완료
+
+[exited with code 0]

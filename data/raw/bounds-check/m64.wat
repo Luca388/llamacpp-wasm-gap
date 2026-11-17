@@ -1,0 +1,6 @@
+(module (memory i64 1 100)
+  (func (export "sum") (param $p i64) (param $n i32) (result i32) (local $s i32)
+    (loop $l (local.set $s (i32.add (local.get $s) (i32.load offset=16 (local.get $p))))
+      (local.set $p (i64.add (local.get $p) (i64.const 4)))
+      (br_if $l (local.tee $n (i32.sub (local.get $n) (i32.const 1)))))
+    (local.get $s)))

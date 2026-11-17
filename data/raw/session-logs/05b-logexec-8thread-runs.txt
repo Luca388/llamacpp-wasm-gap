@@ -1,0 +1,275 @@
+# 주장 (6절):
+#   - 8스레드 계측 결과 (Q4_K 851,393,015,510 / IQ4_XS 2,870,598,378,846 / SmolLM2 279,571,778,414) 와 1스레드 대비 +1.14%
+#   - "계측 오버헤드 약 1.4배" (6절 측정 방법 304행, 스레드 영향 423행)
+# 위치: RESULTS.md 6절
+# 출처: 측정 당시 터미널 출력 (2026-09-23). 실행 횟수 원본은 data/logexec-raw-8t/ 에 있다.
+# 확인:
+#   - 총합 3개와 대분류 비중은 아래 출력과 일치. 851,393,015,510 / 841,799,393,763 = +1.14% 일치.
+#   - **"약 1.4배" 는 계측 없는 실행과의 비교가 아니다.** 근거는 당시의 "35.13 vs 계측 없이 49.91" 이었는데,
+#     49.91 은 아래 첫 출력처럼 계측 빌드(llama-bench-inst.js)에서 스레드 0 만 기록이 남은 실행의 값이다.
+#     스레드별 기록 방식(35.13 / 23.04)과 그 실행(49.91 / 30.78)의 비는 pp 1.42, tg 1.34.
+#     계측 없는 Q4_K 8스레드는 pp128/tg32 로 잰 적이 없고, pp512/tg128 값(68.28 / 42.35, data/model_bench.csv)과 비교하면
+#     pp 약 1.9배, tg 약 1.8배다 (토큰 수가 달라 대략치).
+
+---- 세션 0100ebd6, 2026-09-23T12:23:06 UTC ----
+$ python3 - <<'PY'
+s=open('llama-bench.js').read()
+assert '"llama-bench.wasm"' in s
+s=s.replace('"llama-bench.wasm"','"llama-bench-inst.wasm"',1)
+import re
+m=re.search(r'var wasmImports=\{', s) or re.search(r'wasmImports=\{', s)
+assert m, "wasmImports 못 찾음"
+i=m.end()
+s = s[:i] + 'log_execution:globalThis.__logExec,' + s[i:]
+pre = r'''
+// ---- 실행 계측 (스레드별 덤프) ----
+var __N = 1<<22;
+var __C = new Float64Array(__N);
+globalThis.__logExec = function(id){ __C[id]++; };
+(function(){
+  var tid = 0;
+  try { tid = require('node:worker_threads').threadId; } catch(e) {}
+  var dir = process.env.LOGEXEC_DIR || '.';
+  var done = false;
+  function dump(){
+    if (done) return; done = true;
+    try {
+      var fs=require('fs'); var out=[];
+      for (var i=0;i<__N;i++) if (__C[i]) out.push(i+','+__C[i]);
+      if (out.length) fs.writeFileSync(dir+'/logexec-t'+tid+'.csv','block_id,count\n'+out.join('\n')+'\n');
+      process._rawDebug('[logexec] tid='+tid+' blocks='+out.length);
+    } catch(e) { try{process._rawDebug('[logexec] dump fail tid='+tid+' '+e);}catch(_){} }
+  }
+  process.on('exit', dump);
+  process.on('beforeExit', dump);
+  globalThis.__logExecDump = dump;
+})();
+'''
+open('llama-bench-inst.js','w').write(pre+s)
+print("llama-bench-inst.js (pthread) 생성")
+PY
+mkdir -p /tmp/lx8 && rm -f /tmp/lx8/*.csv && LOGEXEC_DIR=/tmp/lx8 timeout 2400 taskset -c 0,2,4,6,8,10,12,14 ~/emsdk/node/24.19.0_64bit/bin/node llama-bench-inst.js -m ~/wasm-study/models/pure-llama1b-Q4_K.gguf -p 128 -n 32 -r 1 -t 8 -lm none 2>&1 | grep -v "search path" | grep -E "logexec|llama 1B" | head -15; echo "=== 덤프된 파일 ==="; ls -la /tmp/lx8/
+
+llama-bench-inst.js (pthread) 생성
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |           pp128 |         49.91 ± 0.00 |
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |            tg32 |         30.78 ± 0.00 |
+[logexec] tid=0 blocks=2609
+=== 덤프된 파일 ===
+total 76
+drwxrwxr-x  2 <user> <user>  4096 Sep 23 21:23 .
+drwxrwxrwt 22 root   root   45056 Sep 23 21:22 ..
+-rw-rw-r--  1 <user> <user> 21830 Sep 23 21:23 logexec-t0.csv
+
+---- 세션 0100ebd6, 2026-09-23T12:24:43 UTC ----
+$ python3 - <<'PY'
+import re
+s=open('llama-bench.js').read()
+s=s.replace('"llama-bench.wasm"','"llama-bench-inst.wasm"',1)
+
+# 1) 워커 생성 시 공유 카운터 전달
+old='worker=new Worker(pthreadMainJs,{workerData:"em-pthread",name:"em-pthread"})'
+new='worker=new Worker(pthreadMainJs,{workerData:{__t:"em-pthread",__sab:globalThis.__SAB},name:"em-pthread"})'
+assert old in s; s=s.replace(old,new,1)
+
+# 2) pthread 판별을 새 형식에 맞춤
+old2='ENVIRONMENT_IS_PTHREAD=ENVIRONMENT_IS_WORKER&&worker_threads.workerData=="em-pthread"'
+new2='ENVIRONMENT_IS_PTHREAD=ENVIRONMENT_IS_WORKER&&(worker_threads.workerData&&worker_threads.workerData.__t=="em-pthread")'
+assert old2 in s; s=s.replace(old2,new2,1)
+
+# 3) import 주입
+m=re.search(r'var wasmImports=\{', s) or re.search(r'wasmImports=\{', s)
+i=m.end(); s=s[:i]+'log_execution:globalThis.__logExec,'+s[i:]
+
+pre = r'''
+// ---- 실행 계측: 모든 스레드가 하나의 SharedArrayBuffer 카운터를 공유 ----
+var __N = 1<<22;
+(function(){
+  var wt=null; try { wt=require('node:worker_threads'); } catch(e) {}
+  var isWorker = wt && !wt.isMainThread;
+  var sab;
+  if (isWorker && wt.workerData && wt.workerData.__sab) {
+    sab = wt.workerData.__sab;                 // 워커: 메인이 준 공유 버퍼
+  } else {
+    sab = new SharedArrayBuffer(__N*8);        // 메인: 새로 할당
+    globalThis.__SAB = sab;
+  }
+  var C = new Float64Array(sab);
+  globalThis.__logExec = function(id){ C[id]++; };   // 경합은 있으나 총합 오차는 무시 가능
+  if (!isWorker) {
+    var done=false;
+    var dump=function(){
+      if(done) return; done=true;
+      var fs=require('fs'); var out=[];
+      for (var i=0;i<__N;i++) if (C[i]) out.push(i+','+C[i]);
+      fs.writeFileSync((process.env.LOGEXEC_OUT||'logexec.csv'),'block_id,count\n'+out.join('\n')+'\n');
+      process._rawDebug('[logexec] blocks='+out.length+' (전 스레드 합산)');
+    };
+    process.on('exit',dump); process.on('beforeExit',dump);
+  }
+})();
+'''
+open('llama-bench-inst.js','w').write(pre+s)
+print("공유 카운터 방식으로 재생성")
+PY
+LOGEXEC_OUT=/tmp/lx8/logexec-mt.csv timeout 2400 taskset -c 0,2,4,6,8,10,12,14 ~/emsdk/node/24.19.0_64bit/bin/node llama-bench-inst.js -m ~/wasm-study/models/pure-llama1b-Q4_K.gguf -p 128 -n 32 -r 1 -t 8 -lm none 2>&1 | grep -v "search path" | grep -E "logexec|llama 1B|Error|error" | head -10
+
+공유 카운터 방식으로 재생성
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |           pp128 |          5.56 ± 0.00 |
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |            tg32 |          3.97 ± 0.00 |
+[logexec] blocks=2631 (전 스레드 합산)
+
+---- 세션 0100ebd6, 2026-09-23T12:25:40 UTC ----
+$ cd ~/llama.cpp/build-wasm-prof/bin && python3 - <<'PY'
+import re
+s=open('llama-bench.js').read()
+s=s.replace('"llama-bench.wasm"','"llama-bench-inst.wasm"',1)
+old='worker=new Worker(pthreadMainJs,{workerData:"em-pthread",name:"em-pthread"})'
+new='worker=new Worker(pthreadMainJs,{workerData:{__t:"em-pthread",__sab:globalThis.__SAB},name:"em-pthread"})'
+assert old in s; s=s.replace(old,new,1)
+old2='ENVIRONMENT_IS_PTHREAD=ENVIRONMENT_IS_WORKER&&worker_threads.workerData=="em-pthread"'
+new2='ENVIRONMENT_IS_PTHREAD=ENVIRONMENT_IS_WORKER&&(worker_threads.workerData&&worker_threads.workerData.__t=="em-pthread")'
+assert old2 in s; s=s.replace(old2,new2,1)
+m=re.search(r'var wasmImports=\{', s) or re.search(r'wasmImports=\{', s)
+i=m.end(); s=s[:i]+'log_execution:globalThis.__logExec,'+s[i:]
+
+pre = r'''
+// ---- 실행 계측: 스레드마다 SAB 안의 전용 구간에 기록 (경합 없음) ----
+var __NB = 1<<16;      // 블록 ID 상한 (계측 지점 15,207개)
+var __NT = 24;         // 최대 스레드 수
+(function(){
+  var wt=null; try { wt=require('node:worker_threads'); } catch(e) {}
+  var isWorker = wt && !wt.isMainThread;
+  var tid = wt ? wt.threadId : 0;
+  var sab;
+  if (isWorker && wt.workerData && wt.workerData.__sab) sab = wt.workerData.__sab;
+  else { sab = new SharedArrayBuffer(__NB*__NT*8); globalThis.__SAB = sab; }
+  var base = (tid % __NT) * __NB;
+  var C = new Float64Array(sab);
+  globalThis.__logExec = function(id){ C[base+id]++; };
+  if (!isWorker) {
+    var done=false;
+    var dump=function(){
+      if(done) return; done=true;
+      var fs=require('fs'); var out=[]; var nt=0;
+      for (var b=0;b<__NB;b++){
+        var sum=0;
+        for (var t=0;t<__NT;t++) sum += C[t*__NB+b];
+        if (sum) out.push(b+','+sum);
+      }
+      for (var t=0;t<__NT;t++){ for (var b=0;b<__NB;b++) if (C[t*__NB+b]) { nt++; break; } }
+      fs.writeFileSync((process.env.LOGEXEC_OUT||'logexec.csv'),'block_id,count\n'+out.join('\n')+'\n');
+      process._rawDebug('[logexec] blocks='+out.length+' / 기록한 스레드 '+nt+'개');
+    };
+    process.on('exit',dump); process.on('beforeExit',dump);
+  }
+})();
+'''
+open('llama-bench-inst.js','w').write(pre+s)
+print("스레드별 전용 구간 방식으로 재생성")
+PY
+LOGEXEC_OUT=/tmp/lx8/logexec-mt.csv timeout 2400 taskset -c 0,2,4,6,8,10,12,14 ~/emsdk/node/24.19.0_64bit/bin/node llama-bench-inst.js -m ~/wasm-study/models/pure-llama1b-Q4_K.gguf -p 128 -n 32 -r 1 -t 8 -lm none 2>&1 | grep -v "search path" | grep -E "logexec|llama 1B" | head
+
+스레드별 전용 구간 방식으로 재생성
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |           pp128 |         35.13 ± 0.00 |
+| llama 1B Q4_K - Medium         | 663.16 MiB |     1.24 B | CPU        |       8 |       none |            tg32 |         23.04 ± 0.00 |
+[logexec] blocks=2635 / 기록한 스레드 17개
+
+---- 세션 0100ebd6, 2026-09-23T12:25:52 UTC ----
+$ cd ~ && python3 ~/wasm-study/scripts/logexec-analyze.py /tmp/inst-mt-disasm.txt /tmp/lx8/logexec-mt.csv 64 | head -20; echo; echo "=== 1스레드 총합과 비교 ==="; echo "  1스레드:  841,799,393,763"
+
+블록 2,635개 실행, 매핑 2,635개
+총 실행 명령어 851,393,015,510개
+
+대분류                  명령어 수       비중
+------------------------------------
+LOCAL      351,827,752,996   41.32%
+SIMD       218,957,674,289   25.72%
+INT        208,588,272,962   24.50%
+MEM         43,887,132,526    5.15%
+CTRL        17,305,463,078    2.03%
+FLOAT       10,220,449,511    1.20%
+CALL           522,542,026    0.06%
+OTHER           83,728,122    0.01%
+
+상위 함수 (실행 명령어 기준)                                 비중
+------------------------------------------------------
+  ggml_vec_dot_q4_K_q8_K                       95.39%
+  ggml_graph_compute_thread                     1.94%
+  ggml_compute_forward_mul_mat                  0.57%
+  expf                                          0.51%
+
+=== 1스레드 총합과 비교 ===
+  1스레드:  841,799,393,763
+
+---- 세션 0100ebd6, 2026-09-23T12:26:42 UTC ----
+$ cd ~/llama.cpp/build-wasm-prof/bin && for m in pure-llama1b-IQ4_XS smollm2-135m-Q4_K_M; do case $m in smollm2*) PP=256; TG=64;; *) PP=128; TG=32;; esac; echo "### $m ###"; LOGEXEC_OUT=/tmp/lx8/$m.csv timeout 3000 taskset -c 0,2,4,6,8,10,12,14 ~/emsdk/node/24.19.0_64bit/bin/node llama-bench-inst.js -m ~/wasm-study/models/$m.gguf -p $PP -n $TG -r 1 -t 8 -lm none 2>&1 | grep -v "search path" | grep -E "logexec|llama " | head -4; done
+
+### pure-llama1b-IQ4_XS ###
+| llama 1B IQ4_XS - 4.25 bpw     | 626.34 MiB |     1.24 B | CPU        |       8 |       none |           pp128 |         13.10 ± 0.00 |
+| llama 1B IQ4_XS - 4.25 bpw     | 626.34 MiB |     1.24 B | CPU        |       8 |       none |            tg32 |          8.99 ± 0.00 |
+[logexec] blocks=2632 / 기록한 스레드 17개
+### smollm2-135m-Q4_K_M ###
+| llama 256M Q4_K - Medium       |  98.87 MiB |   134.52 M | CPU        |       8 |       none |           pp256 |        189.47 ± 0.00 |
+| llama 256M Q4_K - Medium       |  98.87 MiB |   134.52 M | CPU        |       8 |       none |            tg64 |        116.86 ± 0.00 |
+[logexec] blocks=2674 / 기록한 스레드 17개
+
+---- 세션 0100ebd6, 2026-09-23T12:26:54 UTC ----
+$ cd ~ && cp /tmp/lx8/logexec-mt.csv /tmp/lx8/pure-llama1b-Q4_K.csv && mkdir -p ~/wasm-study/results/logexec-mt && cp /tmp/lx8/pure-llama1b-*.csv /tmp/lx8/smollm2-135m-Q4_K_M.csv ~/wasm-study/results/logexec-mt/ && for m in pure-llama1b-Q4_K pure-llama1b-IQ4_XS smollm2-135m-Q4_K_M; do echo "########## $m (8스레드) ##########"; python3 ~/wasm-study/scripts/logexec-analyze.py /tmp/inst-mt-disasm.txt ~/wasm-study/results/logexec-mt/$m.csv 64 | head -17; echo; done
+
+########## pure-llama1b-Q4_K (8스레드) ##########
+블록 2,635개 실행, 매핑 2,635개
+총 실행 명령어 851,393,015,510개
+
+대분류                  명령어 수       비중
+------------------------------------
+LOCAL      351,827,752,996   41.32%
+SIMD       218,957,674,289   25.72%
+INT        208,588,272,962   24.50%
+MEM         43,887,132,526    5.15%
+CTRL        17,305,463,078    2.03%
+FLOAT       10,220,449,511    1.20%
+CALL           522,542,026    0.06%
+OTHER           83,728,122    0.01%
+
+상위 함수 (실행 명령어 기준)                                 비중
+------------------------------------------------------
+  ggml_vec_dot_q4_K_q8_K                       95.39%
+
+########## pure-llama1b-IQ4_XS (8스레드) ##########
+블록 2,632개 실행, 매핑 2,632개
+총 실행 명령어 2,870,598,378,846개
+
+대분류                  명령어 수       비중
+------------------------------------
+INT      1,276,738,083,220   44.48%
+LOCAL      822,420,279,988   28.65%
+MEM        705,416,579,967   24.57%
+FLOAT       46,007,892,143    1.60%
+CTRL        17,349,119,049    0.60%
+SIMD         2,060,153,297    0.07%
+CALL           522,542,362    0.02%
+OTHER           83,728,820    0.00%
+
+상위 함수 (실행 명령어 기준)                                 비중
+------------------------------------------------------
+  ggml_vec_dot_iq4_xs_q8_K                     98.63%
+
+########## smollm2-135m-Q4_K_M (8스레드) ##########
+블록 2,674개 실행, 매핑 2,674개
+총 실행 명령어 279,571,778,414개
+
+대분류                  명령어 수       비중
+------------------------------------
+LOCAL       95,852,241,217   34.29%
+INT         84,503,854,865   30.23%
+SIMD        67,512,833,385   24.15%
+MEM         13,706,273,130    4.90%
+CTRL        12,646,954,470    4.52%
+FLOAT        4,388,694,755    1.57%
+CALL           873,667,364    0.31%
+OTHER           87,259,228    0.03%
+
+상위 함수 (실행 명령어 기준)                                 비중
+------------------------------------------------------
+  ggml_vec_dot_q5_0_q8_0                       53.13%
+

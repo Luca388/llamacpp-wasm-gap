@@ -1,0 +1,5 @@
+model,n_node,n_chrome,n_gen,tokens_identical,first_divergence,top5_ids_identical,top5_logit_absdiff_max
+llama3.2-1b,2,2,128,True,,True,0.0
+qwen2.5-0.5b,2,2,128,True,,True,0.0
+smollm2-135m,2,2,128,True,,True,0.0
+tinyllama-1.1b,2,2,128,True,,True,0.0

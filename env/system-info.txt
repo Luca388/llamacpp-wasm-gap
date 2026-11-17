@@ -1,0 +1,29 @@
+=== 시스템 ===
+CPU(s):                                  28
+Model name:                              Intel(R) Core(TM) i7-14700F
+Thread(s) per core:                      1
+Core(s) per socket:                      20
+Socket(s):                               1
+CPU(s) scaling MHz:                      25%
+
+=== 커널 ===
+Linux <host> 7.0.0-28-generic #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Jul  1 15:50:57 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+
+=== 컴파일러 ===
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.9 (4e4223852a0835923411059a3929907d7df1232e)
+v24.19.0
+cmake version 3.28.3
+
+=== llama.cpp ===
+4cbe8b070 ggml : don't crash when backend search path can't be read (#28271)
+
+=== 측정 조건 (추가) ===
+SMT(하이퍼스레딩): 모델·스레드·JIT·SIMD 8t·명령어 계측 측정 시 비활성화
+  (echo off > /sys/devices/system/cpu/smt/control). 마이크로벤치와 hot_functions 는 활성 상태.
+코어 고정: taskset -c 0,2,4,6,8,10,12,14 (P코어 8개, 코어당 1스레드)
+CPU 거버너: powersave (intel_pstate, HWP) — 부스트 최대 5300 MHz
+RAPL 전력 제한: PL1 65 W (28 s 창), PL2 219 W
+  -> 8코어 AVX2 부하는 약 28 s 후 ~3850 MHz 로 떨어진다. 배치 측정값은 이 지속 상태 기준.
+메모리 읽기 대역폭 (tools/membw.c, 8스레드): 76.5 GB/s
+L3: 33 MiB

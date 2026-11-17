@@ -1,0 +1,6 @@
+date: 2026-09-29T21:26:50+09:00
+smt: off
+governor: powersave
+chrome: Google Chrome for Testing 154.0.8037.57 
+node: v24.19.0 v8 13.6.233.17-node.51
+steps: 1 2 3 4

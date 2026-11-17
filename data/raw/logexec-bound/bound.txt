@@ -1,0 +1,98 @@
+# --log-execution 과대계상 상한 (scripts/logexec-skip-bound.py). 실제 과대계상은 이 값 이하.
+# 8t: build-wasm-prof 계측본 (data/logexec-regions-8t.csv 와 같은 구성표), 1t: build-wasm-inst, generic: SIMD 커널 제외 계측본
+
+## pure-llama1b-Q4_K 8t
+센 명령어 851,393,015,510  그중 실행되지 않았을 수도 있는 것 19,055,084,311 = 과대계상 상한 2.24%
+SIMD: 센 218,957,674,289  상한 0.03%
+
+함수                                                명령어 비중      함수 안 상한
+ggml_vec_dot_q4_K_q8_K                            95.39%        0.15%
+ggml_graph_compute_thread                          1.94%       40.17%
+ggml_compute_forward_mul_mat                       0.57%       14.12%
+expf                                               0.51%       36.08%
+ggml_compute_forward_flash_attn_ext_f16_one_c      0.23%       73.98%
+emscripten_builtin_malloc                          0.18%       99.49%
+
+## pure-llama1b-Q4_K 1t
+센 명령어 841,799,393,763  그중 실행되지 않았을 수도 있는 것 12,269,854,742 = 과대계상 상한 1.46%
+SIMD: 센 218,937,416,685  상한 0.02%
+
+함수                                                명령어 비중      함수 안 상한
+ggml_vec_dot_q4_K_q8_K                            96.48%        0.15%
+ggml_graph_compute_thread                          1.01%       10.82%
+ggml_compute_forward_mul_mat                       0.53%       14.77%
+expf                                               0.51%       36.08%
+ggml_compute_forward_flash_attn_ext_f16_one_c      0.23%       73.89%
+emscripten_builtin_malloc                          0.18%       99.27%
+
+## pure-llama1b-IQ4_XS 8t
+센 명령어 2,870,598,378,846  그중 실행되지 않았을 수도 있는 것 18,780,635,736 = 과대계상 상한 0.65%
+SIMD: 센 2,060,153,297  상한 3.35%
+
+함수                                                명령어 비중      함수 안 상한
+ggml_vec_dot_iq4_xs_q8_K                          98.63%        0.03%
+ggml_graph_compute_thread                          0.59%       39.39%
+ggml_compute_forward_mul_mat                       0.16%       14.56%
+expf                                               0.15%       36.08%
+ggml_compute_forward_flash_attn_ext_f16_one_c      0.07%       73.98%
+emscripten_builtin_malloc                          0.05%       99.49%
+
+## pure-llama1b-IQ4_XS 1t
+센 명령어 2,860,897,240,681  그중 실행되지 않았을 수도 있는 것 12,051,814,774 = 과대계상 상한 0.42%
+SIMD: 센 2,039,895,693  상한 2.39%
+
+함수                                                명령어 비중      함수 안 상한
+ggml_vec_dot_iq4_xs_q8_K                          98.96%        0.03%
+ggml_graph_compute_thread                          0.30%       10.82%
+ggml_compute_forward_mul_mat                       0.16%       14.77%
+expf                                               0.15%       36.08%
+ggml_compute_forward_flash_attn_ext_f16_one_c      0.07%       73.90%
+emscripten_builtin_malloc                          0.05%       99.27%
+
+## smollm2-135m-Q4_K_M 8t
+센 명령어 279,571,778,414  그중 실행되지 않았을 수도 있는 것 33,724,120,261 = 과대계상 상한 12.06%
+SIMD: 센 67,512,833,385  상한 0.25%
+
+함수                                                명령어 비중      함수 안 상한
+ggml_vec_dot_q5_0_q8_0                            53.13%        0.57%
+ggml_graph_compute_thread                         17.55%       47.89%
+ggml_vec_dot_q6_K_q8_K                            11.08%        0.54%
+ggml_vec_dot_q4_K_q8_K                             8.09%        0.24%
+expf                                               2.20%       35.68%
+ggml_vec_dot_q8_0_q8_0                             2.08%        0.92%
+
+## smollm2-135m-Q4_K_M 1t
+센 명령어 240,418,144,850  그중 실행되지 않았을 수도 있는 것 11,067,626,608 = 과대계상 상한 4.60%
+SIMD: 센 65,245,145,869  상한 0.15%
+
+함수                                                명령어 비중      함수 안 상한
+ggml_vec_dot_q5_0_q8_0                            61.78%        0.57%
+ggml_vec_dot_q6_K_q8_K                            12.89%        0.54%
+ggml_vec_dot_q4_K_q8_K                             9.41%        0.24%
+ggml_graph_compute_thread                          6.39%       19.91%
+ggml_vec_dot_q8_0_q8_0                             2.42%        0.92%
+expf                                               1.79%       36.18%
+
+## generic pure-llama1b-Q4_K-8t
+센 명령어 2,053,548,778,221  그중 실행되지 않았을 수도 있는 것 21,517,297,072 = 과대계상 상한 1.05%
+SIMD: 센 570,951,837,881  상한 0.16%
+
+함수                                                명령어 비중      함수 안 상한
+func[2778]                                        97.81%        0.18%
+func[1751]                                         0.90%       35.98%
+func[1142]                                         0.24%       13.95%
+func[2794]                                         0.23%        0.33%
+func[87]                                           0.21%       36.08%
+func[1705]                                         0.09%       73.98%
+
+## generic pure-llama1b-Q4_K-1t
+센 명령어 2,042,273,963,712  그중 실행되지 않았을 수도 있는 것 15,002,096,333 = 과대계상 상한 0.73%
+SIMD: 센 570,931,580,277  상한 0.16%
+
+함수                                                명령어 비중      함수 안 상한
+func[2778]                                        98.35%        0.18%
+func[1751]                                         0.42%       10.82%
+func[2794]                                         0.23%        0.30%
+func[1142]                                         0.22%       14.78%
+func[87]                                           0.21%       36.08%
+func[1705]                                         0.09%       73.89%

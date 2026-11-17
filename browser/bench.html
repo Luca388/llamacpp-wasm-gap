@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>llama-bench (Chrome)</title>
+<!-- server.js 가 COOP/COEP 헤더로 제공해야 SharedArrayBuffer(pthread) 를 쓸 수 있다.
+     사용: /bench.html?model=<gguf 파일명 또는 ->&args=<JSON 배열: 프로그램 인자>&js=<스크립트, 기본 llama-bench.js> -->
+<script>
+const q = new URLSearchParams(location.search);
+const lines = [];
+let reported = false;
+function report(status) {
+  if (reported) return;
+  reported = true;
+  fetch('/result', {
+    method: 'POST',
+    body: JSON.stringify({
+      status, lines, ua: navigator.userAgent, hc: navigator.hardwareConcurrency,
+      isolated: self.crossOriginIsolated, t_fetch_ms: window.__tFetch, t_run_ms: performance.now() - (window.__t0 || 0),
+    }),
+  }).then(() => { window.__done = status; });
+}
+var Module = {
+  print: (t) => lines.push(t),
+  printErr: (t) => lines.push('#ERR ' + t),
+  onRuntimeInitialized: async () => {
+    try {
+      const t = performance.now();
+      const args = JSON.parse(q.get('args'));
+      if (q.get('model') !== '-') {
+        const r = await fetch('/models/' + q.get('model'));
+        if (!r.ok) throw new Error('model fetch ' + r.status);
+        Module.FS.writeFile('/m.gguf', new Uint8Array(await r.arrayBuffer()));
+        args.unshift('-m', '/m.gguf');
+      }
+      window.__tFetch = performance.now() - t;
+      window.__t0 = performance.now();
+      // 단일 스레드 빌드는 callMain 이 끝날 때까지 여기서 돈다 (onExit 로 보고)
+      Module.callMain(args);
+    } catch (e) {
+      report('error ' + e);
+    }
+  },
+  onExit: (code) => report('exit ' + code),
+  onAbort: (what) => report('abort ' + what),
+};
+</script>
+<script>
+  document.write('<script src="/bin/' + (q.get('js') || 'llama-bench.js') + '"><\/script>');
+</script>

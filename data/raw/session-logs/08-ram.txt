@@ -1,0 +1,11 @@
+# 주장: 측정 머신 RAM 32 GB (paper/main.tex 표 1)
+# 기록: 2026-10-01T03:30:26Z UTC, /proc/meminfo 와 free -g
+
+MemTotal:       32686556 kB
+SwapTotal:       8388604 kB
+
+               total        used        free      shared  buff/cache   available
+Mem:              31           2           1           0          27          28
+
+# 확인: MemTotal 32,686,556 kB = 31.2 GiB (33.5 x 10^9 바이트). 커널이 쓸 수 있다고 보고하는 양이라 설치 용량보다 조금 작다.
+#       설치 모듈 용량 자체는 확인하지 않았다 (dmidecode 는 root 권한 필요). 표 1 의 "32 GB" 와 맞는다.
