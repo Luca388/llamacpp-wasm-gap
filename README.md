@@ -226,3 +226,8 @@ python3 scripts/logexec-skip-bound.py <bin>/<이름>-inst-disasm.txt <log 함수
 ## 인용
 
 (게재 후 추가)
+
+## 라이선스
+
+[MIT](LICENSE). 측정 스크립트, 도구, `data/` 의 측정값 모두 해당한다.
+llama.cpp 서브모듈은 llama.cpp 의 라이선스(MIT)를 따르고, `scripts/get-models.sh` 가 받는 모델은 각 모델의 라이선스를 따른다 (저장소에 포함하지 않음).

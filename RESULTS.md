@@ -10,7 +10,7 @@ llama.cpp 4cbe8b070, Emscripten 6.0.9, Node 24.19.0 (V8), mmap 비활성(`-lm no
 모델 성능·스레드·JIT 측정은 **SMT 비활성화, 반복 10회**. 마이크로벤치(1스레드)와 명령어 계측은 별도 절에 조건 명시.
 CPU 거버너 `powersave`(intel_pstate, HWP). RAPL 전력 제한 PL1 = 65 W (28 s 창), PL2 = 219 W.
 OS Ubuntu 24.04.3 LTS (커널 7.0.0-28-generic, `.meta` 의 `kernel=`), RAM 32 GB (`session-logs/08-ram.txt`; 모듈 속도·채널 수는 root 권한이 없어 기록하지 못했다. 대신 실측 읽기 대역폭 76.5 GB/s, `session-logs/06`).
-컴파일러: native 는 gcc 13.3.0 (`-O3 -march=native`), wasm 은 Emscripten 6.0.9 의 clang 24.0.0git (LLVM). 컴파일러가 달라 격차 일부가 컴파일러 차이일 수 있다 (clang 으로 빌드한 native 기준선은 재지 않았다).
+컴파일러: native 는 gcc 13.3.0 (`-O3 -march=native`), wasm 은 Emscripten 6.0.9 의 clang 24.0.0git (LLVM). 컴파일러가 다른 영향은 16절에서 clang 으로 빌드한 native 기준선(`native-pool-clang`)으로 따로 쟀다 (컴파일러는 남는 격차를 설명하지 않는다).
 native 라이브러리(`build-cpu-pool/bin/libggml-cpu.so`)에는 AVX-VNNI 8비트 내적 `vpdpbusd` 389개, F16C 변환 `vcvtph2ps` 112개가 들어 있다 (`objdump -d | grep -c`, 2026-10-01). 표준 wasm SIMD 에는 둘 다 대응 명령이 없다.
 **모든 배치 측정값은 PL1 지속 상태의 값이다** (아래 "전력 제한과 측정 상태" 참조).
 
