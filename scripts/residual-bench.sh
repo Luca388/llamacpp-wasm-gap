@@ -3,10 +3,7 @@
 #   native-pool         기준 (gcc 13.3, -march=native)
 #   native-pool-clang   컴파일러만 Emscripten 6.0.9 의 clang 24 로 (wasm 빌드와 같은 LLVM)
 #   native-pool-novnni  gcc + -march=native 뒤에 -mno-avxvnni (AVX-VNNI 8비트 내적만 끔, AVX2 는 그대로)
-# 빌드 (그 밖은 build-cpu-pool 과 같음, scripts/build-all.sh):
-#   cmake -B build-cpu-pool-clang  ... -DCMAKE_C_COMPILER=$HOME/emsdk/upstream/bin/clang -DCMAKE_CXX_COMPILER=.../clang++
-#   cmake -B build-cpu-pool-novnni ... -DCMAKE_C_COMPILER=<gcc 래퍼> (래퍼가 인자 맨 뒤에 -mno-avxvnni 를 붙인다.
-#     GGML_NATIVE 의 -march=native 가 CMAKE_C_FLAGS 보다 뒤에 오므로 CMAKE_C_FLAGS 로는 끌 수 없다)
+# 빌드: scripts/build-all.sh (build-cpu-pool) 다음 scripts/build-residual.sh (clang, novnni)
 source "$(cd "$(dirname "$0")" && pwd)/bench-lib.sh"
 REPS=${REPS:-10}; PP=512; TG=128
 R=${OUTDIR:-$WS/results/residual}; mkdir -p "$R"; log_conditions "$R"

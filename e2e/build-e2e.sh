@@ -14,7 +14,9 @@ c++ -O3 -DNDEBUG -std=gnu++17 -DGGML_BACKEND_SHARED -DGGML_SHARED -DLLAMA_SHARED
     "$SRC/e2e.cpp" -o "$OUT/e2e-native" -Wl,-rpath,"$N" \
     "$N/libllama.so" "$N/libggml.so" "$N/libggml-cpu.so" "$N/libggml-base.so"
 
-source "${EMSDK:-$HOME/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)/env.sh"; require_linux
+source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1 || true
+check_versions gcc emcc
 W=$LL/build-wasm-bench
 em++ -pthread -O3 -DNDEBUG -std=gnu++17 -sMEMORY64=1 -DGGML_USE_CPU "${INC[@]}" -c "$SRC/e2e.cpp" -o "$OUT/e2e.o"
 em++ -pthread -O3 -DNDEBUG -pthread -sPTHREAD_POOL_SIZE=16 -sPTHREAD_POOL_SIZE_STRICT=0 -sNODERAWFS=1 \

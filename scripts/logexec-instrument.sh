@@ -12,8 +12,9 @@
 set -euo pipefail
 DIR=$1; NAME=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
-WASM_OPT=${WASM_OPT:-$HOME/emsdk/upstream/bin/wasm-opt}
-OBJDUMP=${OBJDUMP:-$HOME/wabt/bin/wasm-objdump}
+source "$HERE/env.sh"
+WASM_OPT=$(find_wasm_opt)
+OBJDUMP=$(find_objdump)
 cd "$DIR"
 "$WASM_OPT" -g --log-execution "$NAME.wasm" -o "$NAME-inst.wasm" \
   --enable-simd --enable-memory64 --enable-bulk-memory --enable-nontrapping-float-to-int \

@@ -4,6 +4,9 @@
 # 측정에 쓴 build-cpu-pool / build-wasm-bench 의 라이브러리에 그대로 링크한 별도 바이너리를 만든다.
 # 결과: $WASM_STUDY/kvf32-bin/{llama-bench-native, llama-bench.js, llama-bench.wasm}
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"; require_linux
+source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1 || true
+check_versions gcc emcc
 LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}; WS=${WASM_STUDY:-$HOME/wasm-study}
 OUT=$WS/kvf32-bin; mkdir -p "$OUT"
 SRC=$OUT/llama-bench.cpp
@@ -25,7 +28,7 @@ c++ -O3 -DNDEBUG "$N/tools/llama-bench/CMakeFiles/llama-bench.dir/main.cpp.o" "$
     -Wl,-rpath,"$N/bin" "$N/bin/libllama-common.so.0.3.0" "$N/common/libllama-common-base.a" "$N/bin/libllama.so.0.3.0" \
     "$N/bin/libggml.so.0.22.0" "$N/bin/libggml-cpu.so.0.22.0" "$N/bin/libggml-base.so.0.22.0"
 
-source "${EMSDK:-$HOME/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1 || true
 W=$LL/build-wasm-bench
 em++ -DGGML_USE_CPU "${INC[@]}" -pthread -O3 -DNDEBUG -std=gnu++17 -sMEMORY64=1 -c "$SRC" -o "$OUT/llama-bench-wasm.o"
 em++ -pthread -O3 -DNDEBUG -pthread -sPTHREAD_POOL_SIZE=16 -sPTHREAD_POOL_SIZE_STRICT=0 -sNODERAWFS=1 -sEXIT_RUNTIME=1 \

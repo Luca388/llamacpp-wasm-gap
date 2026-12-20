@@ -7,7 +7,9 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 cd "${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}"
 J=${JOBS:-$(nproc)}
-source "${EMSDK:-$HOME/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+source "$HERE/../scripts/env.sh"; require_linux
+source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1 || true
+check_versions emcc
 WASM_COMMON=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_HTML=OFF)
 SIMD=(-DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm)
 PT=(-DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread)

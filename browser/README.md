@@ -4,8 +4,9 @@
 
 ```bash
 bash build-web.sh                       # build-wasm-web-bench (MEMFS, PROXY_TO_PTHREAD) 생성
-npm install puppeteer-core              # 이 폴더에서
-# Chrome for Testing: https://googlechromelabs.github.io/chrome-for-testing/ (측정에는 154.0.8037.57)
+npm ci                                  # 이 폴더에서. puppeteer-core 25.12.0 (package-lock.json)
+# Chrome for Testing 154.0.8037.57: https://googlechromelabs.github.io/chrome-for-testing/
+#   npx @puppeteer/browsers install chrome@154.0.8037.57   (다른 버전이면 실행 스크립트가 경고한다)
 CHROME=<chrome 실행 파일> OUTDIR=~/wasm-study/results/chrome bash run-bench.sh
 ```
 

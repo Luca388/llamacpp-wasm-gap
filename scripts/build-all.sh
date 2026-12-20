@@ -4,6 +4,7 @@
 # 준비:
 #   scripts/setup-llama.sh   (llama.cpp 서브모듈, 커밋 4cbe8b070 + patches/llama.cpp-benchmark-enable.patch)
 #   emsdk: ./emsdk install 6.0.9 && ./emsdk activate 6.0.9   (Node 24.19.0 이 함께 설치됨)
+#   시작할 때 gcc, emcc, Node 버전을 측정 때와 비교한다 (scripts/env.sh). 다르면 경고, STRICT=1 이면 멈춘다.
 #
 # 공통: CMAKE_BUILD_TYPE=Release -> -O3 -DNDEBUG (gcc, emcc 모두). LTO 끔(GGML_LTO=OFF).
 #       GGML_CPU_REPACK=ON, GGML_LLAMAFILE=ON (기본값).
@@ -11,6 +12,10 @@
 # wasm  : emcc 6.0.9, -msimd128 (ggml-cpu 에 자동 적용), LLAMA_WASM_MEM64=ON -> -sMEMORY64=1 (wasm64),
 #         -sALLOW_MEMORY_GROWTH=1 (자동). 각 플랫폼이 쓸 수 있는 최선의 SIMD 로 빌드한 것이다.
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
+require_linux
+command -v emcc >/dev/null || source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1 || true
+check_versions gcc emcc node
 cd "${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}"
 J=${JOBS:-$(nproc)}
 

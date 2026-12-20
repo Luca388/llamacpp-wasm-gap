@@ -5,7 +5,10 @@ set -uo pipefail
 LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}
 WS=${WASM_STUDY:-$HOME/wasm-study}
 M=$WS/models
-NODE=${NODE_BIN:-$HOME/emsdk/node/24.19.0_64bit/bin/node}
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
+require_linux
+check_versions node >&2
+NODE=$(find_node) || NODE=node   # 못 찾으면 wasm 측정만 실패로 센다
 
 # 스레드 수 -> 고정할 코어. PCORES (쉼표 구분, 기본은 i7-14700F 의 P코어 물리코어 8개) 의 앞에서 N개.
 # 다른 CPU 에서는 서로 다른 물리코어 8개를 지정한다. 예: PCORES=0,1,2,3,4,5,6,7
@@ -33,7 +36,7 @@ csv_complete() {
 # 조건 지문(.meta)과 conditions.log 양쪽에 쓴다. 읽을 수 없는 값은 "?" 로 남긴다.
 env_fingerprint() {
   local c=/sys/devices/system/cpu r=/sys/class/powercap/intel-rapl:0
-  _rd() { cat "$1" 2>/dev/null || echo "?"; }
+  _rd() { read_sys "$1"; }
   echo "cpu_model=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')"
   echo "kernel=$(uname -r)"
   echo "smt=$(_rd $c/smt/control)"

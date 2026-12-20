@@ -10,14 +10,15 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}; WS=${WASM_STUDY:-$HOME/wasm-study}; M=$WS/models
-NODE=${NODE_BIN:-$HOME/emsdk/node/24.19.0_64bit/bin/node}
+source "$HERE/../scripts/env.sh"; require_linux; check_versions node chrome
+NODE=$(find_node) || exit 1
 OUT=${OUTDIR:-$WS/results/chrome-validation}; mkdir -p "$OUT"
 STEPS=${STEPS:-"1 2 3 4"}
 P8=${PCORES:-0,2,4,6,8,10,12,14}
 cpus_for() { echo "$P8" | cut -d, -f1-"$1"; }
 FAILS=0
-{ echo "date: $(date -Is)"; echo "smt: $(cat /sys/devices/system/cpu/smt/control)";
-  echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"; echo "chrome: $($CHROME --version)";
+{ echo "date: $(date -Is)"; echo "smt: $(read_sys /sys/devices/system/cpu/smt/control)";
+  echo "governor: $(read_sys /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"; echo "chrome: $($CHROME --version)";
   echo "node: $($NODE --version) v8 $($NODE -p process.versions.v8)"; echo "steps: $STEPS"; } >> "$OUT/conditions.log"
 
 # run <출력 json> <빌드 디렉토리> <스레드> <모델>   결과가 이미 있으면 건너뛴다

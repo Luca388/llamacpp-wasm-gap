@@ -7,7 +7,9 @@ set -euo pipefail
 LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}; WS=${WASM_STUDY:-$HOME/wasm-study}
 SRC=$(cd "$(dirname "$0")/../e2e" && pwd); OUT=$WS/e2e-bin; mkdir -p "$OUT"
 INC=(-I"$LL/include" -I"$LL/ggml/include")
-source "${EMSDK:-$HOME/emsdk}/emsdk_env.sh" >/dev/null 2>&1
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)/env.sh"; require_linux
+source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1 || true
+check_versions emcc
 W=$LL/build-wasm-bench
 em++ -pthread -O3 -DNDEBUG -std=gnu++17 -sMEMORY64=1 -DGGML_USE_CPU "${INC[@]}" -c "$SRC/e2e.cpp" -o "$OUT/e2e-web.o"
 em++ -pthread -O3 -DNDEBUG -pthread -sPTHREAD_POOL_SIZE=16 -sPTHREAD_POOL_SIZE_STRICT=0 -sPROXY_TO_PTHREAD=1 \

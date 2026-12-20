@@ -8,12 +8,13 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 LL=${LLAMA_CPP:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/llama.cpp}; M=${MODELS:-$HOME/wasm-study/models}
-NODE=${NODE_BIN:-$HOME/emsdk/node/24.19.0_64bit/bin/node}
+source "$HERE/../scripts/env.sh"; require_linux; check_versions node chrome
+NODE=$(find_node) || exit 1
 OUTDIR=${OUTDIR:-$HOME/wasm-study/results/chrome}; mkdir -p "$OUTDIR"
 CPUS=${PCORES:-0,2,4,6,8,10,12,14}
 ARGS=(-p ${PP:-512} -n ${TG:-128} -r ${REPS:-10} -t 8 -lm none -o json)   # json: 반복별 값(samples_ns)이 남는다
 MODELS_LIST=${ONLY:-"smollm2-135m-Q4_K_M qwen2.5-0.5b-Q4_K_M tinyllama-1.1b-Q4_K_M llama3.2-1b-Q4_K_M"}
-{ echo "date: $(date -Is)"; echo "smt: $(cat /sys/devices/system/cpu/smt/control)"; echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)";
+{ echo "date: $(date -Is)"; echo "smt: $(read_sys /sys/devices/system/cpu/smt/control)"; echo "governor: $(read_sys /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)";
   echo "node: $($NODE --version) v8 $($NODE -p process.versions.v8)"; echo "args: ${ARGS[*]}"; } >> "$OUTDIR/conditions.log"
 run_node()   { taskset -c $CPUS "$NODE" "$LL/build-wasm-bench/bin/llama-bench.js" -m "$M/$1.gguf" "${ARGS[@]}" 2>/dev/null | grep -v "search path" > "$2"; }
 run_chrome() { taskset -c $CPUS node "$HERE/run-chrome.mjs" "$1.gguf" "$2" "${ARGS[@]}"; }

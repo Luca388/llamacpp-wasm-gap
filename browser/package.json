@@ -1,0 +1,8 @@
+{
+  "name": "llamacpp-wasm-gap-browser",
+  "private": true,
+  "description": "Chrome 측정 드라이버. puppeteer-core 25.12.0 은 Chrome for Testing 154.0.8037.57 을 대상으로 한다 (측정에 쓴 Chrome)",
+  "dependencies": {
+    "puppeteer-core": "25.12.0"
+  }
+}

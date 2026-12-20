@@ -19,7 +19,13 @@ import json, os, subprocess, sys, time, hashlib, pathlib
 HOME = pathlib.Path.home()
 LL = pathlib.Path(os.environ.get('LLAMA_CPP', pathlib.Path(__file__).resolve().parent.parent / 'llama.cpp'))
 WS = pathlib.Path(os.environ.get('WASM_STUDY', HOME / 'wasm-study'))
-NODE = os.environ.get('NODE_BIN', str(HOME / 'emsdk/node/24.19.0_64bit/bin/node'))
+# 플랫폼 확인, 도구 버전 확인(측정 때와 비교), Node 위치는 scripts/env.sh 를 그대로 쓴다
+_env = subprocess.run(['bash', '-c', f'source "{pathlib.Path(__file__).resolve().parent.parent}/scripts/env.sh"; '
+                      'require_linux && check_versions node >&2 && find_node'], capture_output=True, text=True)
+sys.stderr.write(_env.stderr)
+if _env.returncode != 0:
+    sys.exit(1)
+NODE = _env.stdout.strip()
 BIN = WS / 'e2e-bin'
 M = WS / 'models'
 HERE = pathlib.Path(__file__).resolve().parent

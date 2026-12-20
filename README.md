@@ -17,7 +17,7 @@
 (읽는 순서: 이 README -> `docs/SCHEMA.md` -> `RESULTS.md`).
 
 **측정을 재현할 때**: Linux x86-64, git, cmake, gcc, python3, curl, 디스크 약 15 GB (모델 12 GB + 빌드 1 GB).
-측정 환경은 Intel i7-14700F, Ubuntu 24.04 ([`env/system-info.txt`](env/system-info.txt)). Chrome 측정에는 Chrome 과 `npm install puppeteer-core` 가 추가로 필요하다.
+측정 환경은 Intel i7-14700F, Ubuntu 24.04 ([`env/system-info.txt`](env/system-info.txt)). Chrome 측정에는 Chrome for Testing 154.0.8037.57 과 `browser/` 에서 `npm ci` (puppeteer-core 25.12.0) 가 추가로 필요하다.
 
 ```bash
 git clone https://github.com/Luca388/llamacpp-wasm-gap && cd llamacpp-wasm-gap
@@ -37,6 +37,22 @@ CPU 가 다르면 처리량(tok/s) 절대값은 달라진다. 비교할 것은 �
 
 모델과 측정 결과는 `~/wasm-study/` 아래(`models/`, `results/`)에 쌓인다 (`WASM_STUDY=<경로>` 로 변경).
 나머지 측정의 전체 순서와 측정 조건은 아래 [재현](#재현) 절에 있다.
+
+### 측정에 쓴 버전
+
+| 항목 | 버전 | 고정 방법 |
+|---|---|---|
+| llama.cpp | 커밋 `4cbe8b070` + `patches/` | 서브모듈 (`scripts/setup-llama.sh`) |
+| 모델 5종 | Hugging Face 리비전 커밋 | `scripts/get-models.sh` 가 리비전 지정 + SHA-256 검증 (`models.sha256`) |
+| Emscripten | 6.0.9 (clang 24.0.0git, Node 24.19.0 포함) | 빌드 스크립트가 확인 |
+| Node.js (wasm 실행) | 24.19.0 (V8 13.6) | 측정 스크립트가 확인 |
+| gcc (native) | 13.3.0 (Ubuntu 24.04 기본) | 빌드 스크립트가 확인 |
+| Chrome | Chrome for Testing 154.0.8037.57 (V8 15.4) | Chrome 측정 스크립트가 확인 |
+| puppeteer-core | 25.12.0 | `browser/package-lock.json`. 측정 때 버전은 기록하지 않았고, Chrome 154.0.8037.57 을 대상으로 하는 릴리스로 고정했다 |
+| cmake | 3.28.3 | 확인하지 않음 (`env/system-info.txt`) |
+
+빌드·측정 스크립트는 시작할 때 이 버전들을 확인하고, 다르면 경고만 하고 진행한다. 멈추게 하려면 `STRICT=1`.
+버전 목록과 확인 코드는 `scripts/env.sh` 에 있다. 측정은 Linux x86-64 전용이다 (`taskset` 코어 고정, `/sys` 의 SMT·전력 상태).
 
 ## 수치는 어디에 있나
 
@@ -122,6 +138,7 @@ Intel i7-14700F, Ubuntu 24.04, gcc 13.3.0, Emscripten 6.0.9, Node 24.19.0, llama
 | `scripts/build-all.sh` | 측정에 쓴 빌드 재현 (native, wasm, wasm32 등) | `build-*` |
 | `scripts/get-models.sh`, `make-pure-quants.sh` | 모델 다운로드(리비전 고정), Llama-3.2-1B `--pure` 단일 양자화 9종 생성, SHA-256 검증 | 모델 |
 | `scripts/compare-gap.py` | model-bench 결과의 native-pool / wasm 격차를 `data/raw/model-bench` 와 비교 | 표 (화면) |
+| `scripts/env.sh` | 측정에 쓴 버전, 도구 위치 찾기(Node, wasm-objdump, wasm-opt), Linux 확인, 버전 확인 | |
 | `scripts/bench-lib.sh` | 측정 스크립트 공통 함수 (결과 완결성 검사, 조건 지문 `.meta`, 조건 기록) | |
 | `scripts/model-bench.sh` | native/wasm 모델 성능. `ORDER=interleaved`, `SEL='wasm wasm32'`, `ONLY=` 지원 | `model_bench.csv`, `wasm32_vs_64.csv` |
 | `scripts/thread-sweep.sh` | 스레드 1/2/4/8 | `thread_scaling.csv` |
@@ -129,6 +146,7 @@ Intel i7-14700F, Ubuntu 24.04, gcc 13.3.0, Emscripten 6.0.9, Node 24.19.0, llama
 | `scripts/simd-8t.sh` | SIMD 커널 끔 빌드로 8스레드 측정 | `simd_8t.csv` |
 | `scripts/run-all.sh` | 스레드·모델·JIT 측정을 순서대로 | |
 | `scripts/repack-bench.sh` | native repack 켬/끔 | `repack.csv` |
+| `scripts/build-residual.sh`, `residual-bench.sh` | 컴파일러를 clang 으로 바꾼 native, AVX-VNNI 를 끈 native 빌드와 측정 (RESULTS 16절) | `residual.csv` |
 | `scripts/build-kvf32-bench.sh`, `kv-depth.sh` | f32 KV 를 받는 llama-bench 빌드, KV 타입 x flash attention x depth 측정 | `kv_depth.csv` |
 | `scripts/logexec-instrument.sh`, `logexec-patch-js.py`, `logexec-regions.py` | 빌드를 명령어 실행 계측본으로 변환, 블록 구성표 생성 | `*-inst.js/.wasm`, 구성표 |
 | `scripts/logexec-join.py`, `logexec-analyze.py` | 구성표 + 실행 횟수 -> 명령어 분포 | `opcode_measured.csv` |
@@ -147,8 +165,11 @@ Intel i7-14700F, Ubuntu 24.04, gcc 13.3.0, Emscripten 6.0.9, Node 24.19.0, llama
 | `LLAMA_CPP` | `llama.cpp/` (서브모듈) | llama.cpp 소스와 빌드(`build-*`) 위치. 다른 체크아웃을 쓰려면 지정 |
 | `PCORES` | `0,2,4,6,8,10,12,14` | 고정할 코어 (쉼표 구분). 스레드 N 이면 앞에서 N개 |
 | `WASM_STUDY` | `~/wasm-study` | 모델(`models/`), 측정 결과(`results/`), e2e 바이너리 |
-| `EMSDK` | `~/emsdk` | Emscripten |
-| `NODE_BIN` | emsdk 의 Node 24 | wasm 실행 |
+| `EMSDK` | `~/emsdk` | Emscripten (빌드, emsdk 의 clang·Node·wasm-opt) |
+| `NODE_BIN` | emsdk 의 Node 24.19.0, 없으면 `EMSDK_NODE`, PATH 의 `node` | wasm 실행 |
+| `OBJDUMP` | `~/wabt/bin/wasm-objdump`, 없으면 PATH | 명령어 계측, 프로파일 (wabt) |
+| `WASM_OPT` | emsdk 의 `wasm-opt`, 없으면 PATH | 명령어 계측 |
+| `STRICT` | `0` | `1` 이면 도구 버전이 측정 때와 다를 때 멈춘다 |
 
 ## 재현
 
@@ -176,6 +197,7 @@ scripts/simd-8t.sh
 ORDER=interleaved SEL='wasm wasm32' OUTDIR=~/wasm-study/results/wasm32 scripts/model-bench.sh
 scripts/repack-bench.sh
 scripts/build-kvf32-bench.sh && scripts/kv-depth.sh
+scripts/build-residual.sh && scripts/residual-bench.sh     # 16절: clang native, AVX-VNNI 끈 native
 
 # 5) 엔드투엔드, 계산 결과 검증
 e2e/build-e2e.sh
