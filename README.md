@@ -2,7 +2,7 @@
 
 **English** | [한국어](README.ko.md)
 
-**Where WebAssembly loses to native: a factor analysis of llama.cpp CPU inference** — measurement code and data.
+**Analysis of Performance Loss Factors in WebAssembly-Based llama.cpp CPU Inference Compared with Native Execution** — measurement code and data.
 
 We compare the CPU inference performance of native llama.cpp with llama.cpp compiled to WebAssembly,
 and break the performance loss down by cause. Targets are four small LLMs (SmolLM2-135M to Llama-3.2-1B); no GPU is used.
