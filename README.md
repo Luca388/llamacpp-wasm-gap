@@ -1,195 +1,205 @@
 # llamacpp-wasm-gap
 
-**네이티브 대비 WebAssembly 기반 llama.cpp CPU 추론의 성능 손실 요인 분석** — 측정 코드와 데이터.
+**English** | [한국어](README.ko.md)
 
-네이티브 llama.cpp 와 WebAssembly 로 컴파일한 llama.cpp 의 CPU 추론 성능을 비교하고,
-성능 손실이 어디서 발생하는지 요인별로 분해했다. 대상은 소형 LLM 4종 (SmolLM2-135M \~ Llama-3.2-1B), GPU 미사용.
-원인 분석은 Node.js 24 (V8 13.6), 핵심 결론 확인은 Chrome 154 (V8 15.4) 에서 했다.
+**Where WebAssembly loses to native: a factor analysis of llama.cpp CPU inference** — measurement code and data.
 
-- 논문: (게재 후 추가)
+We compare the CPU inference performance of native llama.cpp with llama.cpp compiled to WebAssembly,
+and break the performance loss down by cause. Targets are four small LLMs (SmolLM2-135M to Llama-3.2-1B); no GPU is used.
+Root-cause analysis was done on Node.js 24 (V8 13.6), and the key conclusions were re-checked on Chrome 154 (V8 15.4).
 
-벤치마크 실행 파일 자체(`llama-bench`, `test-backend-ops`)는 llama.cpp 의 것이고, 이 저장소의 스크립트는 그것을 측정 조건에 맞게
-빌드·실행·기록한다. 엔드투엔드 측정 프로그램(`e2e/e2e.cpp`)과 wasm 명령어 계측 도구(`scripts/logexec-*`)는 직접 작성했다.
+- Paper: (to be added after publication; written in Korean)
 
-## 빠른 시작
+The benchmark executables themselves (`llama-bench`, `test-backend-ops`) are llama.cpp's; the scripts in this repository build,
+run and record them under controlled conditions. The end-to-end measurement program (`e2e/e2e.cpp`) and the wasm instruction
+counting tool (`scripts/logexec-*`) were written for this study.
 
-**결과만 볼 때** (측정 없이): 전체 분석은 `RESULTS.md`, 수치는 `data/*.csv`
-(읽는 순서: 이 README -> `docs/SCHEMA.md` -> `RESULTS.md`).
+> **Language note.** This README is available in English and Korean. The detailed analysis ([`RESULTS.md`](RESULTS.md)),
+> the data dictionary ([`docs/SCHEMA.md`](docs/SCHEMA.md)), code comments and script messages are in Korean.
+> Numbers, table headers and CSV column names are language-neutral.
 
-**측정을 재현할 때**: Linux x86-64, git, cmake, gcc, python3, curl, 디스크 약 15 GB (모델 12 GB + 빌드 1 GB).
-측정 환경은 Intel i7-14700F, Ubuntu 24.04 ([`env/system-info.txt`](env/system-info.txt)). Chrome 측정에는 Chrome for Testing 154.0.8037.57 과 `browser/` 에서 `npm ci` (puppeteer-core 25.12.0) 가 추가로 필요하다.
+## Quick start
+
+**To read the results** (no measurement): the full analysis is in `RESULTS.md`, the numbers are in `data/*.csv`
+(suggested order: this README -> `docs/SCHEMA.md` -> `RESULTS.md`).
+
+**To reproduce the measurements**: Linux x86-64, git, cmake, gcc, python3, curl, about 15 GB of disk (12 GB models + 1 GB builds).
+The original machine was an Intel i7-14700F on Ubuntu 24.04 ([`env/system-info.txt`](env/system-info.txt)). Chrome measurements
+additionally need Chrome for Testing 154.0.8037.57 and `npm ci` in `browser/` (puppeteer-core 25.12.0).
 
 ```bash
 git clone https://github.com/Luca388/llamacpp-wasm-gap && cd llamacpp-wasm-gap
-scripts/setup-llama.sh                   # llama.cpp 서브모듈 받기 (커밋 4cbe8b070) + 측정용 패치 적용
-# Emscripten 6.0.9 (Node 24.19.0 포함). 기본 위치 ~/emsdk, 다른 곳이면 EMSDK=<경로>
+scripts/setup-llama.sh                   # fetch the llama.cpp submodule (commit 4cbe8b070) and apply the measurement patch
+# Emscripten 6.0.9 (ships Node 24.19.0). Default location ~/emsdk; set EMSDK=<path> otherwise
 git clone https://github.com/emscripten-core/emsdk ~/emsdk
 ~/emsdk/emsdk install 6.0.9 && ~/emsdk/emsdk activate 6.0.9 && source ~/emsdk/emsdk_env.sh
-scripts/build-all.sh                     # 측정에 쓴 빌드 (llama.cpp/build-* 에 생김)
-scripts/get-models.sh && scripts/make-pure-quants.sh   # 모델 다운로드, SHA-256 검증
-scripts/model-bench.sh                   # 대표 측정: native vs wasm, 8스레드 (i7-14700F 에서 약 50분, ONLY='smollm2-135m' 처럼 모델 이름 전체로 일부만)
-scripts/compare-gap.py                   # 내 결과의 native/wasm 격차를 이 저장소 측정값과 나란히 출력
+scripts/build-all.sh                     # the builds used for measurement (created under llama.cpp/build-*)
+scripts/get-models.sh && scripts/make-pure-quants.sh   # download models, verify SHA-256
+scripts/model-bench.sh                   # main measurement: native vs wasm, 8 threads (~50 min on i7-14700F; ONLY='smollm2-135m' for a subset)
+scripts/compare-gap.py                   # print your native/wasm gap next to this repository's numbers
 ```
 
-CPU 가 다르면 처리량(tok/s) 절대값은 달라진다. 비교할 것은 격차(native-pool / wasm 배수)다.
-측정 스크립트는 i7-14700F 의 P코어 물리코어 8개(`0,2,4,…,14`)에 고정한다. **다른 CPU 에서는 `PCORES` 에
-서로 다른 물리코어 8개를 지정해야 한다** (예: SMT 를 끈 8코어 이상 CPU 는 `PCORES=0,1,2,3,4,5,6,7`, `lscpu -e` 로 확인).
+On a different CPU the absolute throughput (tok/s) will differ; what you should compare is the gap (native-pool / wasm ratio).
+The scripts pin work to the eight physical P-cores of the i7-14700F (`0,2,4,…,14`). **On another CPU, set `PCORES`
+to eight distinct physical cores** (for example `PCORES=0,1,2,3,4,5,6,7` on a CPU with 8+ cores and SMT off; check with `lscpu -e`).
 
-모델과 측정 결과는 `~/wasm-study/` 아래(`models/`, `results/`)에 쌓인다 (`WASM_STUDY=<경로>` 로 변경).
-나머지 측정의 전체 순서와 측정 조건은 아래 [재현](#재현) 절에 있다.
+Models and results are stored under `~/wasm-study/` (`models/`, `results/`); change it with `WASM_STUDY=<path>`.
+The full order of all other measurements and their conditions is in [Reproduce](#reproduce) below.
 
-### 측정에 쓴 버전
+### Versions used for measurement
 
-| 항목 | 버전 | 고정 방법 |
+| Item | Version | How it is pinned |
 |---|---|---|
-| llama.cpp | 커밋 `4cbe8b070` + `patches/` | 서브모듈 (`scripts/setup-llama.sh`) |
-| 모델 5종 | Hugging Face 리비전 커밋 | `scripts/get-models.sh` 가 리비전 지정 + SHA-256 검증 (`models.sha256`) |
-| Emscripten | 6.0.9 (clang 24.0.0git, Node 24.19.0 포함) | 빌드 스크립트가 확인 |
-| Node.js (wasm 실행) | 24.19.0 (V8 13.6) | 측정 스크립트가 확인 |
-| gcc (native) | 13.3.0 (Ubuntu 24.04 기본) | 빌드 스크립트가 확인 |
-| Chrome | Chrome for Testing 154.0.8037.57 (V8 15.4) | Chrome 측정 스크립트가 확인 |
-| puppeteer-core | 25.12.0 | `browser/package-lock.json`. 측정 때 버전은 기록하지 않았고, Chrome 154.0.8037.57 을 대상으로 하는 릴리스로 고정했다 |
-| cmake | 3.28.3 | 확인하지 않음 (`env/system-info.txt`) |
+| llama.cpp | commit `4cbe8b070` + `patches/` | git submodule (`scripts/setup-llama.sh`) |
+| 5 models | Hugging Face revision commits | `scripts/get-models.sh` pins revisions and verifies SHA-256 (`models.sha256`) |
+| Emscripten | 6.0.9 (clang 24.0.0git, ships Node 24.19.0) | checked by build scripts |
+| Node.js (runs wasm) | 24.19.0 (V8 13.6) | checked by measurement scripts |
+| gcc (native) | 13.3.0 (Ubuntu 24.04 default) | checked by build scripts |
+| Chrome | Chrome for Testing 154.0.8037.57 (V8 15.4) | checked by Chrome measurement scripts |
+| puppeteer-core | 25.12.0 | `browser/package-lock.json`. The version used was not recorded; pinned to the release that targets Chrome 154.0.8037.57 |
+| cmake | 3.28.3 | not checked (`env/system-info.txt`) |
 
-빌드·측정 스크립트는 시작할 때 이 버전들을 확인하고, 다르면 경고만 하고 진행한다. 멈추게 하려면 `STRICT=1`.
-버전 목록과 확인 코드는 `scripts/env.sh` 에 있다. 측정은 Linux x86-64 전용이다 (`taskset` 코어 고정, `/sys` 의 SMT·전력 상태).
+Build and measurement scripts check these versions on start and only warn on a mismatch; set `STRICT=1` to stop instead.
+The version list and checks live in `scripts/env.sh`. Measurement is Linux x86-64 only (`taskset` core pinning, SMT and power state from `/sys`).
 
-## 수치는 어디에 있나
+## Where the numbers are
 
-같은 수치를 여러 곳에 옮겨 적지 않는다. 이 README 에는 결과 수치를 적지 않는다.
+Numbers are not copied into several places; this README contains no results.
 
-| 무엇 | 어디 |
+| What | Where |
 |---|---|
-| 전체 결과와 분석 (수치의 원천) | [`RESULTS.md`](RESULTS.md) |
-| 정리된 데이터 | `data/*.csv`, 컬럼 설명은 [`docs/SCHEMA.md`](docs/SCHEMA.md) |
-| 측정 원본 | `data/raw/` (원본 파일을 남기지 않은 측정은 `data/raw/session-logs/` 에 당시 터미널 출력) |
+| Full results and analysis (source of truth for numbers) | [`RESULTS.md`](RESULTS.md) |
+| Processed data | `data/*.csv`, columns described in [`docs/SCHEMA.md`](docs/SCHEMA.md) |
+| Raw measurements | `data/raw/` (for runs that kept no raw files, the terminal output is in `data/raw/session-logs/`) |
 
-수치를 고칠 때는 CSV -> RESULTS.md 순으로 맞춘다.
+When a number changes, update the CSV first, then RESULTS.md.
 
-## 디렉토리
+## Layout
 
 ```
-llama.cpp/    llama.cpp 서브모듈 (커밋 4cbe8b070 고정, scripts/setup-llama.sh 로 패치 적용)
-RESULTS.md    결과 분석 문서 (수치의 원천)
-data/         정리된 결과 CSV 와 측정 원본 (raw/)
+llama.cpp/    llama.cpp submodule (pinned to 4cbe8b070; patched by scripts/setup-llama.sh)
+RESULTS.md    results and analysis (source of truth for numbers)
+data/         processed CSVs and raw measurements (raw/)
 docs/
-  SCHEMA.md   각 CSV 와 원본 폴더 설명
-scripts/      측정·빌드·분석 스크립트
-e2e/          엔드투엔드 측정 도구 (e2e.cpp, 드라이버, 요약, 계산 결과 검증)
-browser/      Chrome 측정 도구 (웹 빌드, 페이지, puppeteer 드라이버)
-tools/        GGUF 파일 검증, 메모리 대역폭 측정
-patches/      llama.cpp 수정분
-env/          측정 환경 정보
-logs/         초기 배치 실행 로그
-models.sha256 측정에 쓴 GGUF 14개의 SHA-256
+  SCHEMA.md   description of each CSV and raw folder
+scripts/      measurement, build and analysis scripts
+e2e/          end-to-end measurement (e2e.cpp, driver, summary, numerical checks)
+browser/      Chrome measurement (web builds, pages, puppeteer driver)
+tools/        GGUF inspection, memory bandwidth
+patches/      changes to llama.cpp
+env/          measurement environment
+logs/         early batch run logs
+models.sha256 SHA-256 of the 14 GGUF files used
 ```
 
-## 데이터 파일
+## Data files
 
-| 파일 | 행 | 내용 (RESULTS 절) |
+| File | Rows | Content (RESULTS section) |
 |---|---|---|
-| `data/model_bench.csv` | 78 | 실제 모델 성능, native-omp / native-pool / wasm (1\~2절) |
-| `data/thread_scaling.csv` | 48 | 스레드 1/2/4/8 확장성 (5절) |
-| `data/jit_tiers.csv` | 24 | V8 JIT 티어별 성능 (4절) |
-| `data/simd_8t.csv` | 26 | SIMD 커널 켬/끔, 실제 모델 8스레드 (3-2절) |
-| `data/microbench_mulmat.csv` | 2668 | 행렬곱 부품 벤치 (3-1절) |
-| `data/kernel_opcodes.csv` | 25 | 커널별 정적 명령어 구성 (6절) |
-| `data/kernel_vs_performance.csv` | 24 | 커널 구성 x 부품 벤치 성능 (3-1, 6절) |
-| `data/opcode_measured.csv` | 64 | 실행된 명령어 분포, 계측 (상한 추정) (6절) |
-| `data/logexec-regions-*.csv`, `data/logexec-raw*/` | — | 계측 블록 구성표와 실행 횟수 원본 (6절) |
-| `data/hot_functions.csv` | 75 | V8 `--prof` 함수별 시간 점유 (6절 참고) |
-| `data/gguf_composition.csv` | 74 | 배포판 모델 파일의 실제 양자화 구성 (2절) |
-| `data/e2e_summary.csv`, `data/e2e_warmup.csv` | 20, 16 | 엔드투엔드 단계별 시간, JIT 워밍업 진단 (8절) |
-| `data/decode_depth.csv` | 16 | decode, 컨텍스트 depth 0 / 480 (8-3절) |
-| `data/wasm32_vs_64.csv` | 13 | wasm64 / wasm32 / native-pool (9절) |
-| `data/numerics_check.csv` | 12 | native / wasm64 / wasm32 계산 결과 비교 (10절) |
-| `data/chrome_vs_node.csv` | 16 | Node / Chrome 정상상태 처리량 (11절) |
-| `data/e2e_chrome_summary.csv`, `data/e2e_chrome_warmup.csv` | 20, 20 | Chrome 엔드투엔드, 워밍업 진단 (12절) |
-| `data/chrome_validation.csv`, `data/chrome_numerics.csv` | 26, 4 | Chrome 교차 확인 최소 세트 (13절) |
-| `data/repack.csv` | 13 | native repack GEMM 켬/끔 (14절) |
-| `data/kv_depth.csv` | 64 | KV 캐시 f16/f32 x flash attention x depth (15절) |
-| `data/simd-8t-raw/`, `data/raw/` | — | 측정 원본 (폴더별 설명은 `docs/SCHEMA.md`) |
+| `data/model_bench.csv` | 78 | model throughput, native-omp / native-pool / wasm (§1–2) |
+| `data/thread_scaling.csv` | 48 | 1/2/4/8-thread scaling (§5) |
+| `data/jit_tiers.csv` | 24 | throughput per V8 JIT tier (§4) |
+| `data/simd_8t.csv` | 26 | wasm SIMD kernels on/off, real models, 8 threads (§3-2) |
+| `data/microbench_mulmat.csv` | 2668 | matrix-multiply microbenchmark (§3-1) |
+| `data/kernel_opcodes.csv` | 25 | static instruction mix per kernel (§6) |
+| `data/kernel_vs_performance.csv` | 24 | kernel instruction mix x microbenchmark speed (§3-1, §6) |
+| `data/opcode_measured.csv` | 64 | executed instruction mix, instrumented (upper-bound estimate) (§6) |
+| `data/logexec-regions-*.csv`, `data/logexec-raw*/` | — | instrumented block tables and raw execution counts (§6) |
+| `data/hot_functions.csv` | 75 | V8 `--prof` time share per function (§6) |
+| `data/gguf_composition.csv` | 74 | actual quantization mix of the released model files (§2) |
+| `data/e2e_summary.csv`, `data/e2e_warmup.csv` | 20, 16 | end-to-end time per phase, JIT warm-up diagnosis (§8) |
+| `data/decode_depth.csv` | 16 | decode at context depth 0 / 480 (§8-3) |
+| `data/wasm32_vs_64.csv` | 13 | wasm64 / wasm32 / native-pool (§9) |
+| `data/numerics_check.csv` | 12 | native / wasm64 / wasm32 numerical agreement (§10) |
+| `data/chrome_vs_node.csv` | 16 | Node vs Chrome steady-state throughput (§11) |
+| `data/e2e_chrome_summary.csv`, `data/e2e_chrome_warmup.csv` | 20, 20 | Chrome end-to-end, warm-up diagnosis (§12) |
+| `data/chrome_validation.csv`, `data/chrome_numerics.csv` | 26, 4 | minimal Chrome cross-check (§13) |
+| `data/repack.csv` | 13 | native repack GEMM on/off (§14) |
+| `data/kv_depth.csv` | 64 | KV cache f16/f32 x flash attention x depth (§15) |
+| `data/residual.csv` | 14 | native built with clang, native without AVX-VNNI (§16) |
+| `data/simd-8t-raw/`, `data/raw/` | — | raw measurements (per-folder notes in `docs/SCHEMA.md`) |
 
 ```python
 import pandas as pd
 df = pd.read_csv('data/model_bench.csv')
+# 'Q4_K_M(배포판)' = the Q4_K_M file as released on Hugging Face (mixed quantization)
 p = df[df.quant == 'Q4_K_M(배포판)'].pivot_table(index=['model', 'test'], columns='build', values='tok_per_sec')
-p['gap'] = p['native-pool'] / p['wasm']   # 기준선은 native-pool
+p['gap'] = p['native-pool'] / p['wasm']   # the baseline is native-pool
 ```
 
-주의:
-- 기준선은 `build == 'native-pool'` (wasm 과 같은 ggml 자체 스레드풀). `native-omp` 는 참고용.
-- `microbench_mulmat.csv` 는 `valid == 'yes'` 인 행만 쓴다.
+Notes:
+- The baseline is `build == 'native-pool'` (the same ggml thread pool as wasm). `native-omp` (OpenMP) is for reference only.
+- In `microbench_mulmat.csv`, use only rows with `valid == 'yes'`.
 
-## 측정 조건
+## Measurement conditions
 
-Intel i7-14700F, Ubuntu 24.04, gcc 13.3.0, Emscripten 6.0.9, Node 24.19.0, llama.cpp `4cbe8b070` (상세: [env/system-info.txt](env/system-info.txt)).
+Intel i7-14700F, Ubuntu 24.04, gcc 13.3.0, Emscripten 6.0.9, Node 24.19.0, llama.cpp `4cbe8b070` (details: [env/system-info.txt](env/system-info.txt)).
 
-- P코어 8개 물리코어에 고정 (`taskset -c 0,2,4,6,8,10,12,14`), SMT 끔
-- 측정하는 동안 다른 프로세스는 E코어(16\~27)에서만 돌린다 (decode 는 스핀 배리어를 써서 P코어에 다른 작업이 끼면 편차가 커진다)
-- mmap 끔 (`-lm none`) 으로 native/wasm 적재 조건 통일, 반복 10회
-- 값은 전력 제한(PL1 65 W) 지속 상태 기준. 유휴 직후 첫 실행은 고클럭 구간에 걸려 버리거나 다시 잰다 (RESULTS 1절, "측정 신뢰성과 한계")
+- Pinned to the 8 physical P-cores (`taskset -c 0,2,4,6,8,10,12,14`), SMT off
+- Other processes run only on the E-cores (16–27) during measurement (decode uses a spin barrier, so any other work on the P-cores inflates variance)
+- mmap off (`-lm none`) so native and wasm load models the same way; 10 repetitions
+- Values are for the sustained power-limit state (PL1 65 W). The first run after idle hits the turbo window and is discarded or re-measured (RESULTS §1, "측정 신뢰성과 한계" / reliability and limitations)
 
-## 스크립트
+## Scripts
 
-| 스크립트 | 용도 | 산출 |
+| Script | Purpose | Output |
 |---|---|---|
-| `scripts/setup-llama.sh` | llama.cpp 서브모듈 받기, 측정용 패치 적용 (여러 번 실행해도 됨) | |
-| `scripts/build-all.sh` | 측정에 쓴 빌드 재현 (native, wasm, wasm32 등) | `build-*` |
-| `scripts/get-models.sh`, `make-pure-quants.sh` | 모델 다운로드(리비전 고정), Llama-3.2-1B `--pure` 단일 양자화 9종 생성, SHA-256 검증 | 모델 |
-| `scripts/compare-gap.py` | model-bench 결과의 native-pool / wasm 격차를 `data/raw/model-bench` 와 비교 | 표 (화면) |
-| `scripts/env.sh` | 측정에 쓴 버전, 도구 위치 찾기(Node, wasm-objdump, wasm-opt), Linux 확인, 버전 확인 | |
-| `scripts/bench-lib.sh` | 측정 스크립트 공통 함수 (결과 완결성 검사, 조건 지문 `.meta`, 조건 기록) | |
-| `scripts/model-bench.sh` | native/wasm 모델 성능. `ORDER=interleaved`, `SEL='wasm wasm32'`, `ONLY=` 지원 | `model_bench.csv`, `wasm32_vs_64.csv` |
-| `scripts/thread-sweep.sh` | 스레드 1/2/4/8 | `thread_scaling.csv` |
-| `scripts/jit-bench.sh` | V8 JIT 티어 3종 | `jit_tiers.csv` |
-| `scripts/simd-8t.sh` | SIMD 커널 끔 빌드로 8스레드 측정 | `simd_8t.csv` |
-| `scripts/run-all.sh` | 스레드·모델·JIT 측정을 순서대로 | |
-| `scripts/repack-bench.sh` | native repack 켬/끔 | `repack.csv` |
-| `scripts/build-residual.sh`, `residual-bench.sh` | 컴파일러를 clang 으로 바꾼 native, AVX-VNNI 를 끈 native 빌드와 측정 (RESULTS 16절) | `residual.csv` |
-| `scripts/build-kvf32-bench.sh`, `kv-depth.sh` | f32 KV 를 받는 llama-bench 빌드, KV 타입 x flash attention x depth 측정 | `kv_depth.csv` |
-| `scripts/logexec-instrument.sh`, `logexec-patch-js.py`, `logexec-regions.py` | 빌드를 명령어 실행 계측본으로 변환, 블록 구성표 생성 | `*-inst.js/.wasm`, 구성표 |
-| `scripts/logexec-join.py`, `logexec-analyze.py` | 구성표 + 실행 횟수 -> 명령어 분포 | `opcode_measured.csv` |
-| `scripts/logexec-skip-bound.py` | 계측의 과대계상 상한 | `raw/logexec-bound/` |
-| `scripts/opcode-run.sh`, `prof-to-weights.py`, `opcode-hist.py` | V8 `--prof` 시간 프로파일 | `hot_functions.csv` |
-| `e2e/build-e2e.sh`, `run-e2e.py`, `summarize-e2e.py` | 엔드투엔드 측정 (새 프로세스, 구성 회전, 조건 기록) | `e2e_*.csv` |
-| `e2e/verify-numerics.py`, `compare-tokens.py` | native / wasm 계산 결과 비교 (greedy, teacher forcing) | `numerics_check.csv` |
-| `browser/` | Chrome 정상상태·엔드투엔드·교차 확인 (사용법은 `browser/README.md`) | `chrome_*.csv`, `e2e_chrome_*.csv` |
-| `tools/gguf_types.py`, `gguf_dims.py` | GGUF 실제 양자화 구성 / 텐서 차원 | `gguf_composition.csv` |
-| `tools/membw.c` | 메모리 읽기 대역폭 | `raw/session-logs/06` |
+| `scripts/setup-llama.sh` | fetch the llama.cpp submodule and apply the measurement patch (idempotent) | |
+| `scripts/build-all.sh` | reproduce the builds used (native, wasm, wasm32, …) | `build-*` |
+| `scripts/get-models.sh`, `make-pure-quants.sh` | download models (pinned revisions), create 9 single-type `--pure` quantizations of Llama-3.2-1B, verify SHA-256 | models |
+| `scripts/compare-gap.py` | compare the native-pool / wasm gap of your model-bench run with `data/raw/model-bench` | table (stdout) |
+| `scripts/env.sh` | versions used, tool lookup (Node, wasm-objdump, wasm-opt), Linux check, version check | |
+| `scripts/bench-lib.sh` | shared helpers (result completeness check, condition fingerprint `.meta`, condition log) | |
+| `scripts/model-bench.sh` | native/wasm model throughput; supports `ORDER=interleaved`, `SEL='wasm wasm32'`, `ONLY=` | `model_bench.csv`, `wasm32_vs_64.csv` |
+| `scripts/thread-sweep.sh` | 1/2/4/8 threads | `thread_scaling.csv` |
+| `scripts/jit-bench.sh` | three V8 JIT tiers | `jit_tiers.csv` |
+| `scripts/simd-8t.sh` | 8-thread run of the build without wasm SIMD kernels | `simd_8t.csv` |
+| `scripts/run-all.sh` | thread, model and JIT measurements in sequence | |
+| `scripts/repack-bench.sh` | native repack on/off | `repack.csv` |
+| `scripts/build-residual.sh`, `residual-bench.sh` | native built with clang and native without AVX-VNNI: builds and measurement (RESULTS §16) | `residual.csv` |
+| `scripts/build-kvf32-bench.sh`, `kv-depth.sh` | llama-bench build accepting f32 KV; KV type x flash attention x depth | `kv_depth.csv` |
+| `scripts/logexec-instrument.sh`, `logexec-patch-js.py`, `logexec-regions.py` | turn a build into an instruction-counting build; block tables | `*-inst.js/.wasm`, tables |
+| `scripts/logexec-join.py`, `logexec-analyze.py` | block tables + execution counts -> instruction mix | `opcode_measured.csv` |
+| `scripts/logexec-skip-bound.py` | upper bound of over-counting | `raw/logexec-bound/` |
+| `scripts/opcode-run.sh`, `prof-to-weights.py`, `opcode-hist.py` | V8 `--prof` time profile | `hot_functions.csv` |
+| `e2e/build-e2e.sh`, `run-e2e.py`, `summarize-e2e.py` | end-to-end measurement (fresh process, rotated order, condition log) | `e2e_*.csv` |
+| `e2e/verify-numerics.py`, `compare-tokens.py` | native vs wasm numerical agreement (greedy, teacher forcing) | `numerics_check.csv` |
+| `browser/` | Chrome steady state, end-to-end and cross-check (usage in `browser/README.md`) | `chrome_*.csv`, `e2e_chrome_*.csv` |
+| `tools/gguf_types.py`, `gguf_dims.py` | actual GGUF quantization mix / tensor shapes | `gguf_composition.csv` |
+| `tools/membw.c` | memory read bandwidth | `raw/session-logs/06` |
 
-경로는 환경변수로 바꿀 수 있다:
+Paths and options are set through environment variables:
 
-| 변수 | 기본값 | 용도 |
+| Variable | Default | Purpose |
 |---|---|---|
-| `LLAMA_CPP` | `llama.cpp/` (서브모듈) | llama.cpp 소스와 빌드(`build-*`) 위치. 다른 체크아웃을 쓰려면 지정 |
-| `PCORES` | `0,2,4,6,8,10,12,14` | 고정할 코어 (쉼표 구분). 스레드 N 이면 앞에서 N개 |
-| `WASM_STUDY` | `~/wasm-study` | 모델(`models/`), 측정 결과(`results/`), e2e 바이너리 |
-| `EMSDK` | `~/emsdk` | Emscripten (빌드, emsdk 의 clang·Node·wasm-opt) |
-| `NODE_BIN` | emsdk 의 Node 24.19.0, 없으면 `EMSDK_NODE`, PATH 의 `node` | wasm 실행 |
-| `OBJDUMP` | `~/wabt/bin/wasm-objdump`, 없으면 PATH | 명령어 계측, 프로파일 (wabt) |
-| `WASM_OPT` | emsdk 의 `wasm-opt`, 없으면 PATH | 명령어 계측 |
-| `STRICT` | `0` | `1` 이면 도구 버전이 측정 때와 다를 때 멈춘다 |
+| `LLAMA_CPP` | `llama.cpp/` (submodule) | llama.cpp source and builds (`build-*`); set to use another checkout |
+| `PCORES` | `0,2,4,6,8,10,12,14` | cores to pin to (comma-separated); N threads use the first N |
+| `WASM_STUDY` | `~/wasm-study` | models (`models/`), results (`results/`), e2e binaries |
+| `EMSDK` | `~/emsdk` | Emscripten (builds; emsdk's clang, Node, wasm-opt) |
+| `NODE_BIN` | emsdk's Node 24.19.0, else `EMSDK_NODE`, else `node` on PATH | runs wasm |
+| `OBJDUMP` | `~/wabt/bin/wasm-objdump`, else PATH | instruction counting, profiling (wabt) |
+| `WASM_OPT` | emsdk's `wasm-opt`, else PATH | instruction counting |
+| `STRICT` | `0` | `1` stops when a tool version differs from the one used for measurement |
 
-## 재현
+## Reproduce
 
-아래 명령은 저장소 루트에서 실행한다.
-측정 결과는 `$WASM_STUDY/results/<측정>/` 에 원본(llama-bench CSV, `.meta`, `conditions.log`)으로 쌓인다.
-이 저장소의 `data/raw/` 가 논문 측정 때 같은 방식으로 모은 원본이다.
+Run the commands below from the repository root.
+Results are written to `$WASM_STUDY/results/<measurement>/` as raw files (llama-bench CSV, `.meta`, `conditions.log`);
+`data/raw/` in this repository holds the raw files collected the same way for the paper.
 
 ```bash
-# 1) llama.cpp 서브모듈 받기 + 패치 적용 (커밋 4cbe8b070)
+# 1) llama.cpp submodule + patch (commit 4cbe8b070)
 scripts/setup-llama.sh
 
-# 2) emsdk 6.0.9 (Node 24.19.0 포함)
+# 2) emsdk 6.0.9 (ships Node 24.19.0)
 git clone https://github.com/emscripten-core/emsdk ~/emsdk
 ~/emsdk/emsdk install 6.0.9 && ~/emsdk/emsdk activate 6.0.9 && source ~/emsdk/emsdk_env.sh
 
-# 3) 빌드, 모델
+# 3) builds, models
 scripts/build-all.sh
 scripts/get-models.sh && scripts/make-pure-quants.sh
 
-# 4) 정상상태 측정 (SMT 끔: echo off | sudo tee /sys/devices/system/cpu/smt/control)
+# 4) steady-state measurements (SMT off: echo off | sudo tee /sys/devices/system/cpu/smt/control)
 scripts/model-bench.sh
 scripts/thread-sweep.sh
 scripts/jit-bench.sh
@@ -197,59 +207,60 @@ scripts/simd-8t.sh
 ORDER=interleaved SEL='wasm wasm32' OUTDIR=~/wasm-study/results/wasm32 scripts/model-bench.sh
 scripts/repack-bench.sh
 scripts/build-kvf32-bench.sh && scripts/kv-depth.sh
-scripts/build-residual.sh && scripts/residual-bench.sh     # 16절: clang native, AVX-VNNI 끈 native
+scripts/build-residual.sh && scripts/residual-bench.sh     # §16: clang native, native without AVX-VNNI
 
-# 5) 엔드투엔드, 계산 결과 검증
+# 5) end-to-end, numerical checks
 e2e/build-e2e.sh
 e2e/run-e2e.py && e2e/summarize-e2e.py ~/wasm-study/results/e2e
 e2e/verify-numerics.py
 ```
 
-패치 내용 (llama.cpp):
-- `tests/test-backend-ops.cpp` — `-t N` 옵션 추가 (wasm 에서 스레드 수 지정용)
-- `tools/CMakeLists.txt` — Emscripten 빌드에 `llama-bench` 포함
+Patch to llama.cpp:
+- `tests/test-backend-ops.cpp` — adds a `-t N` option (to set the thread count under wasm)
+- `tools/CMakeLists.txt` — includes `llama-bench` in Emscripten builds
 
-wasm 빌드의 필수 옵션:
+Required options for the wasm build:
 
 ```
--DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm   # 없으면 SIMD 커널이 빌드에서 제외됨
--sSTACK_SIZE=8388608                 # 기본 64KB 로는 모델 로드 중 스택 오버플로우
--sNODERAWFS=1                        # 모델 파일 접근 (Node)
--pthread -sPTHREAD_POOL_SIZE=16      # 멀티스레드
+-DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm   # without it the wasm SIMD kernels are left out of the build
+-sSTACK_SIZE=8388608                 # the default 64 KB overflows while loading a model
+-sNODERAWFS=1                        # access to model files (Node)
+-pthread -sPTHREAD_POOL_SIZE=16      # multithreading
 ```
 
-측정 스크립트는 결과를 임시 파일에 쓰고 prefill·decode 두 행이 모두 있을 때만 확정한다. 각 CSV 옆에 조건 지문 `<csv>.meta`
-(측정 인자, 런처와 Node 버전, 바이너리·라이브러리·모델 SHA-256, CPU·전력·SMT·환경 변수)를 남기고, 지문이 같을 때만 기존 결과를 재사용한다.
+Measurement scripts write to a temporary file and commit a result only when both the prefill and decode rows are present.
+Next to each CSV they keep a condition fingerprint `<csv>.meta` (arguments, launcher and Node version, SHA-256 of binaries,
+libraries and model, CPU / power / SMT state, environment variables) and reuse an existing result only if the fingerprint matches.
 
-## 다른 wasm 프로그램에 명령어 계측을 쓰려면
+## Using the instruction counter on other wasm programs
 
-Emscripten 으로 빌드한 어떤 프로그램에도 쓸 수 있다.
+It works for any program built with Emscripten.
 
 ```bash
-scripts/logexec-instrument.sh <빌드 bin 디렉토리> <이름>     # 함수 이름을 남기려면 --profiling-funcs 로 빌드
-LOGEXEC_OUT=counts.csv node <bin>/<이름>-inst.js <인자...>
-python3 scripts/logexec-join.py <bin>/<이름>-inst-regions.csv counts.csv
-python3 scripts/logexec-skip-bound.py <bin>/<이름>-inst-disasm.txt <log 함수 번호> counts.csv   # 과대계상 상한
+scripts/logexec-instrument.sh <build bin dir> <name>     # build with --profiling-funcs to keep function names
+LOGEXEC_OUT=counts.csv node <bin>/<name>-inst.js <args...>
+python3 scripts/logexec-join.py <bin>/<name>-inst-regions.csv counts.csv
+python3 scripts/logexec-skip-bound.py <bin>/<name>-inst-disasm.txt <log function index> counts.csv   # over-counting upper bound
 ```
 
-- `--log-execution` 은 함수 진입과 loop 머리에만 기록을 넣는다. 루프 안에서 건너뛴 명령까지 세므로 상한 추정이다.
-- pthread 빌드도 된다 (스레드별 카운터를 따로 두고 종료 시 합산). 스레드 대기 루프의 명령어 수는 타이밍에 따라 변하므로 단독으로 여러 번 잴 것.
+- `--log-execution` only instruments function entries and loop headers, so instructions skipped inside a loop are still counted: the result is an upper bound.
+- pthread builds work (per-thread counters, summed at exit). The instruction count of thread wait loops depends on timing, so run it alone and repeat.
 
-## wasm 벤치마크를 처음 한다면
+## If you are new to wasm benchmarking
 
-1. **스레드 수가 양쪽 같은지 확인** — 도구가 wasm 에서 스레드를 1로 하드코딩하는 경우가 있다.
-2. **환경변수는 wasm 에 전달되지 않는다** — Emscripten 은 호스트 환경변수를 읽지 못한다. 설정은 명령행 인자로.
-3. **크래시하면 `-sASSERTIONS=2 -g2` 로 다시 빌드** — 그냥 빌드하면 `memory access out of bounds` 만 나온다. 스택 부족인 경우가 많다.
-4. **SIMD 커널이 실제로 빌드에 들어갔는지 확인** — `build.ninja` 에 `arch/wasm/quants.c` 가 있는지 본다.
-5. **코어를 고정하고 SMT 를 끌 것, 유휴 직후 첫 실행은 버릴 것.**
+1. **Check that both sides use the same thread count** — some tools hard-code one thread under wasm.
+2. **Environment variables do not reach wasm** — Emscripten programs cannot read host environment variables; pass settings as arguments.
+3. **On a crash, rebuild with `-sASSERTIONS=2 -g2`** — a plain build only says `memory access out of bounds`. It is often a stack overflow.
+4. **Check that the SIMD kernels are actually in the build** — look for `arch/wasm/quants.c` in `build.ninja`.
+5. **Pin cores, turn SMT off, and discard the first run after idle.**
 
-한계와 해석의 범위는 RESULTS.md "측정 신뢰성과 한계" 를 본다.
+For limitations and the scope of interpretation, see "측정 신뢰성과 한계" (reliability and limitations) in RESULTS.md.
 
-## 인용
+## Citation
 
-(게재 후 추가)
+(to be added after publication)
 
-## 라이선스
+## License
 
-[MIT](LICENSE). 측정 스크립트, 도구, `data/` 의 측정값 모두 해당한다.
-llama.cpp 서브모듈은 llama.cpp 의 라이선스(MIT)를 따르고, `scripts/get-models.sh` 가 받는 모델은 각 모델의 라이선스를 따른다 (저장소에 포함하지 않음).
+[MIT](LICENSE), covering the measurement scripts, tools and the measured values in `data/`.
+The llama.cpp submodule is under llama.cpp's license (MIT), and the models fetched by `scripts/get-models.sh` are under their own licenses (not included in this repository).
